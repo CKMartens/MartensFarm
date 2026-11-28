@@ -29,7 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', basename($path) . ' aus dem Eingang gelöscht.');
             } elseif ($action === 'inbox_take') {
                 $target = (string) ($_POST['mod'] ?? '');
-                $mod = mod_name_valid($target) ? (q('SELECT * FROM server_mods WHERE mod_name = ?', [$target])->fetch() ?: null) : null;
+                if ($target === '__new__') {
+                    // Mod steht (noch) nicht im Stats-Feed: aus dem Dateinamen anlegen
+                    $target = pathinfo($path, PATHINFO_FILENAME);
+                    $mod = mod_register_new($target, $path);
+                } else {
+                    $mod = mod_name_valid($target) ? (q('SELECT * FROM server_mods WHERE mod_name = ?', [$target])->fetch() ?: null) : null;
+                }
                 if ($mod === null) {
                     throw new RuntimeException('Bitte eine Mod aus der Liste auswählen.');
                 }

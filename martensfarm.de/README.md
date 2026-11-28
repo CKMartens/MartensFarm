@@ -1,4 +1,4 @@
-# MartensFarm – Hof-Management für LS25 (1.0 RC)
+# MartensFarm – Hof-Management für LS25 (1.0 RC2)
 
 Eigene Web-App für euren Multiplayer-Hof auf **martensfarm.de**.
 Holt die Daten automatisch vom Dedicated Server (Nitrado) und zeigt sie euch im Browser.
@@ -382,6 +382,16 @@ Damit ist alles für das erste Release drin, jetzt läuft die Testphase. Neu:
   Wer die Helfer startet und am Ende prüft, schiebt die Aufgabe weiter, danach schließt sich der Auftrag wie gewohnt.
 - Auch einzelne Aufgaben lassen sich unter „Zugewiesen an“ den KI-Helfern geben. Übernimmt ein Mitspieler, ist der Haken weg.
 - Den Helferlohn bucht das Spiel als „Lohnzahlungen“, er erscheint unter Finanzen bei den Vorschlägen (Buchungssatz Lohn).
+
+### Update auf 1.0 RC2 (Fix: neue Mod im FTP-Eingang)
+
+1. Dateien hochladen (wie oben, `config/config.php` bleibt). Kein DB-Update.
+
+- **Fix:** Lag eine ZIP im FTP-Eingang, deren Mod der Stats-Feed noch nicht meldet (z. B. weil der Gameserver seit dem
+  Hochladen der Mod nicht neu gestartet wurde), blieb sie im Eingang hängen und ließ sich keiner Mod zuordnen.
+  Jetzt legt der Cron sie aus dem Dateinamen an (`FS25_Irgendwas.zip` → Mod `FS25_Irgendwas`, Titel aus der modDesc.xml)
+  und übernimmt sie wie gewohnt mit Freigabe durch einen Verwalter. Von Hand geht es unter „Übernehmen als“ → „Neue Mod: …“.
+- Solche Mods tragen das Badge „noch nicht im Server-Feed“. Die Mitspieler sehen sie, sobald der Server sie meldet.
 
 ---
 
