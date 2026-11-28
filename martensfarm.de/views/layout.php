@@ -49,6 +49,10 @@ $items = [
                 <?php if (can($u, 'downloads.view')): ?>
                     <a class="nav-item<?= $nav === 'downloads' ? ' active' : '' ?>" href="<?= e(url('downloads')) ?>"><span class="nav-icon">⬇</span>Downloads</a>
                 <?php endif; ?>
+                <?php if (can_any($u, ['apply.review', 'apply.manage'])): ?>
+                    <?php $newApps = can($u, 'apply.review') ? apply_new_count() : 0; ?>
+                    <a class="nav-item<?= in_array($nav, ['bewerbungen', 'bewerbungsseite'], true) ? ' active' : '' ?>" href="<?= e(url(can($u, 'apply.review') ? 'admin/bewerbungen' : 'admin/bewerbungsseite')) ?>"><span class="nav-icon">📝</span>Bewerbungen<?= $newApps ? ' <span class="nav-badge" title="neue Bewerbungen">' . $newApps . '</span>' : '' ?></a>
+                <?php endif; ?>
                 <?php if (can_any($u, ['admin.users', 'admin.roles', 'admin.settings', 'finance.manage', 'finance.delete'])): ?>
                     <div class="nav-title">Verwaltung</div>
                     <?php if (can($u, 'admin.users')): ?>

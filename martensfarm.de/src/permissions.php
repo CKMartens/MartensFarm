@@ -36,6 +36,8 @@ const PERMISSIONS = [
     'board.post'     => ['Nachrichten', 'Beiträge schreiben', 'Hinweise und Mod-Wünsche schreiben, antworten, eigene ausblenden'],
     'board.announce' => ['Nachrichten', 'Ankündigen', 'Ankündigungen an alle, anheften und mit Ablaufdatum'],
     'board.moderate' => ['Nachrichten', 'Moderieren', 'Fremde Beiträge ausblenden, Status von Mod-Wünschen setzen'],
+    'apply.review'   => ['Bewerbungen', 'Bewerbungen sehen', 'Eingegangene Bewerbungen mit Kontaktdaten lesen, Status setzen, löschen; Mail bei neuer Bewerbung'],
+    'apply.manage'   => ['Bewerbungen', 'Bewerbungsseite bearbeiten', 'Öffentliche Seite /bewerben ein- und ausschalten, Texte, Bilder und Fragen pflegen'],
 ];
 
 /** Alle Rollen, sortiert: role_key => Zeile */

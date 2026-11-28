@@ -294,3 +294,55 @@ p.spaced { margin-top: 1.2rem; }
 .dash-msg-actions { flex: 0 0 auto; }
 .day-correct td { border-top: 0; background: rgba(240,180,41,.06); }
 .badge.ai { background: rgba(74,144,217,.15); border-color: #4a90d9; color: #8fc1f2; }
+
+/* Bewerbungsseite bearbeiten (1.1) */
+[hidden] { display: none !important; }
+.form-sec { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 1.5rem; align-items: start; margin-bottom: 1.2rem; scroll-margin-top: 1rem; }
+.form-sec > .card { margin-bottom: 0; }
+.form-sec-info h2 { margin-bottom: .3rem; }
+.label-like { display: block; color: var(--muted); font-size: .9rem; margin-bottom: .3rem; }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .5rem; }
+label.choice { display: flex; align-items: center; gap: .5rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); color: var(--text); cursor: pointer; }
+label.choice:has(input:checked) { border-color: var(--green); background: rgba(108,198,68,.12); }
+label.choice input { width: auto; margin: 0; accent-color: var(--green); }
+label.choice.font-serif { font-family: Georgia, "Times New Roman", serif; }
+label.choice.font-bold { font-family: "Arial Black", "Segoe UI Black", system-ui, sans-serif; }
+label.switch-row { align-items: flex-start; }
+label.switch-row input.check { margin-top: .25rem; }
+.row-grid { display: grid; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.row-grid > input, .row-grid > select, .row-grid > textarea { margin-top: 0; }
+.row-grid.g-2 { grid-template-columns: 1fr 1.6fr; }
+.row-grid.g-roles { grid-template-columns: 1fr 2fr 4.5rem 4.5rem; }
+.row-grid.g-roles.head { margin-bottom: .2rem; }
+.row-grid.g-time { grid-template-columns: 7rem 1fr 1fr; }
+.row-grid.g-question { grid-template-columns: 2fr 1fr 1.6fr auto; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: .5rem; }
+.link-btn { background: none; border: 0; padding: .2rem 0; color: var(--green); font: inherit; font-weight: 600; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.sec-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.sec-list li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .45rem .7rem; background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; }
+.sec-move { display: inline-flex; gap: .25rem; }
+.icon-btn { background: transparent; border: 1px solid var(--line); color: var(--green); border-radius: 6px; width: 2rem; height: 2rem; cursor: pointer; font-weight: 700; }
+.icon-btn:disabled { opacity: .3; cursor: default; }
+.icon-btn:not(:disabled):hover { border-color: var(--green); }
+.save-bar { position: sticky; bottom: .8rem; z-index: 5; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    background: var(--panel-2); border: 1px solid var(--green-dark); border-radius: 999px; padding: .5rem .6rem .5rem .6rem; margin: 1.5rem 0; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+input.color-swatch { width: 3.2rem; height: 2.6rem; padding: .15rem; margin-top: 0; cursor: pointer; }
+input.color-code { width: 8rem; margin-top: 0; font-family: ui-monospace, monospace; text-transform: uppercase; }
+.img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .8rem; }
+.img-slot { margin: 0; display: flex; flex-direction: column; gap: .35rem; }
+.img-slot img, .img-empty { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); }
+.img-empty { display: grid; place-items: center; }
+
+/* Bewerbungen (1.1) */
+.app-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem 1rem; margin: 0 0 .8rem; }
+.app-facts dt { color: var(--muted); font-size: .82rem; }
+.app-facts dd { margin: 0; overflow-wrap: anywhere; }
+.app-answer { border-top: 1px solid var(--line); padding: .55rem 0; }
+.app-edit { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .4rem; }
+.app-edit label:first-of-type { flex: 0 0 11rem; }
+@media (max-width: 900px) {
+    .form-sec { grid-template-columns: 1fr; gap: .5rem; }
+    .row-grid.g-roles, .row-grid.g-question { grid-template-columns: 1fr 1fr; }
+    .row-grid.g-time { grid-template-columns: 5.5rem 1fr 1fr; }
+    .save-bar { border-radius: var(--radius); }
+}

@@ -1,4 +1,4 @@
--- MartensFarm Hof-Management – Datenbankschema (Stand 1.0 RC)
+-- MartensFarm Hof-Management – Datenbankschema (Stand 1.1)
 -- Bestehende Installation aktualisieren: bin/update-db.php (führt update-*.sql aus)
 -- MariaDB 10.6+ / MySQL 8+, Zeichensatz utf8mb4
 
@@ -586,3 +586,27 @@ CREATE TABLE IF NOT EXISTS board_dismissals (
 
 -- Neue Installation: Tier-Schwellen kommen aus den Standardwerten im Code, update-0.15.sql soll sie nicht anfassen
 INSERT IGNORE INTO settings (name, value) VALUES ('seed_animal_thresholds_015', '1');
+
+-- ---------- Bewerbungsseite (1.1) ----------
+
+CREATE TABLE IF NOT EXISTS applications (
+    id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    created_at     DATETIME NOT NULL,
+    game_name      VARCHAR(50)  NOT NULL,
+    email          VARCHAR(190) NULL,
+    discord        VARCHAR(40)  NULL,
+    age_confirmed  TINYINT(1) NOT NULL DEFAULT 0,
+    min_age        TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    answers        TEXT NULL,                                   -- JSON [{q, a}], Fragen so, wie sie beim Absenden lauteten
+    consent_at     DATETIME NOT NULL,
+    ip_hash        CHAR(64) NULL,
+    withdraw_hash  CHAR(64) NULL,
+    status         VARCHAR(10) NOT NULL DEFAULT 'new',          -- new, review, accepted, rejected
+    note           TEXT NULL,                                   -- interne Notiz, sieht der Bewerber nie
+    handled_by     INT UNSIGNED NULL,
+    handled_at     DATETIME NULL,
+    UNIQUE KEY uq_app_withdraw (withdraw_hash),
+    KEY idx_app_created (created_at),
+    KEY idx_app_ip (ip_hash, created_at),
+    KEY idx_app_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
