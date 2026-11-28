@@ -391,7 +391,7 @@ Damit ist alles für das erste Release drin, jetzt läuft die Testphase. Neu:
   Hochladen der Mod nicht neu gestartet wurde), blieb sie im Eingang hängen und ließ sich keiner Mod zuordnen.
   Jetzt legt der Cron sie aus dem Dateinamen an (`FS25_Irgendwas.zip` → Mod `FS25_Irgendwas`, Titel aus der modDesc.xml)
   und übernimmt sie wie gewohnt mit Freigabe durch einen Verwalter. Von Hand geht es unter „Übernehmen als“ → „Neue Mod: …“.
-- Solche Mods tragen das Badge „noch nicht im Server-Feed“. Die Mitspieler sehen sie, sobald der Server sie meldet.
+- Solche Mods tragen das Badge „noch nicht im Server-Feed“. Nach der Freigabe sehen die Mitspieler sie auch dann, wenn der Feed sie nicht meldet.
 
 ---
 

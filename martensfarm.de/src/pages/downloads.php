@@ -93,7 +93,10 @@ foreach ($all as $m) {
     if ((int) $m['is_approved'] !== 1 && $m['state'] !== 'missing') {
         continue;   // wartet auf Freigabe: nur im Abschnitt „Per FTP bereitgestellt“ für Verwalter
     }
-    if ($m['state'] !== 'missing' && ((int) $m['on_server'] === 1 || $canManage) && ((int) $m['is_hidden'] === 0 || $canManage)) {
+    // Mitspieler sehen Mods, die der Server meldet, und solche, die ein Verwalter selbst angelegt hat und die der Feed
+    // noch nie gemeldet hat (changed_at leer). Was mal da war und jetzt fehlt, sehen nur Verwalter.
+    $visible = (int) $m['on_server'] === 1 || $m['changed_at'] === null;
+    if ($m['state'] !== 'missing' && ($visible || $canManage) && ((int) $m['is_hidden'] === 0 || $canManage)) {
         $mods[] = $m;
     } elseif ($canManage && $m['state'] === 'missing' && (int) $m['on_server'] === 1) {
         $rest[] = $m;
