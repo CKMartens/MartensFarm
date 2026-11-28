@@ -32,6 +32,7 @@ require APP_ROOT . '/src/downloads.php';
 require APP_ROOT . '/src/tasks.php';
 require APP_ROOT . '/src/fleet.php';
 require APP_ROOT . '/src/board.php';
+require APP_ROOT . '/src/apply.php';
 
 /** Zugriff auf Konfigurationswerte per Punkt-Notation, z. B. config('db.host') */
 function config(string $key, mixed $default = null): mixed

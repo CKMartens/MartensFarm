@@ -61,6 +61,50 @@ try {
             logout();
             redirect('login');
 
+        // ---------- Öffentliche Bewerbungsseite (ohne Login) ----------
+        case 'GET bewerben':
+        case 'POST bewerben':
+        case 'GET bewerben/zurueckziehen':
+        case 'POST bewerben/zurueckziehen':
+            require APP_ROOT . '/src/pages/apply_public.php';
+            break;
+
+        case 'GET bewerben/stil.css':
+            // Hauptfarbe als CSS-Variablen (die CSP erlaubt keine Inline-Styles)
+            $c = apply_color(apply_config()['color']) ?? '#4E7A2E';
+            header('Content-Type: text/css; charset=utf-8');
+            header('Cache-Control: public, max-age=86400');
+            echo ':root{--accent:' . $c . ';--on-accent:' . apply_on_color($c) . "}\n";
+            exit;
+
+        case 'GET bewerben/bild':
+            // Bilder der Bewerbungsseite (liegen in var/bewerbung/); nur Dateien, auf die die Seite gerade verweist
+            $cfg = apply_config();
+            $f = (string) ($_GET['f'] ?? '');
+            if ((!$cfg['enabled'] && !can(current_user(), 'apply.manage')) || !apply_image_name_ok($f)
+                || !in_array($f, apply_image_files($cfg), true) || !is_file($file = apply_image_dir() . '/' . $f)) {
+                http_response_code(404);
+                exit;
+            }
+            session_write_close();
+            header('Content-Type: image/jpeg');
+            header('Content-Length: ' . filesize($file));
+            header('Cache-Control: public, max-age=604800, immutable');
+            readfile($file);
+            exit;
+
+        case 'GET admin/bewerbungsseite':
+        case 'POST admin/bewerbungsseite':
+            $user = require_permission('apply.manage');
+            require APP_ROOT . '/src/pages/apply_settings.php';
+            break;
+
+        case 'GET admin/bewerbungen':
+        case 'POST admin/bewerbungen':
+            $user = require_permission('apply.review');
+            require APP_ROOT . '/src/pages/applications.php';
+            break;
+
         // ---------- Seiten ----------
         case 'GET ':
             $user = require_login();

@@ -39,5 +39,14 @@ try {
     fwrite(STDERR, 'FTP-Eingang: ' . $e->getMessage() . PHP_EOL);
 }
 
+// Bewerbungen nach Ablauf der Frist löschen (DSGVO)
+try {
+    if (($n = apply_purge()) > 0) {
+        echo date('Y-m-d H:i:s') . " Bewerbungen: {$n} nach Ablauf der Frist gelöscht" . PHP_EOL;
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Bewerbungen aufräumen: ' . $e->getMessage() . PHP_EOL);
+}
+
 flock($lock, LOCK_UN);
 exit(isset($failed) ? 1 : 0);

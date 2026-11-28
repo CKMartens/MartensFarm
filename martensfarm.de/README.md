@@ -393,6 +393,31 @@ Damit ist alles für das erste Release drin, jetzt läuft die Testphase. Neu:
   und übernimmt sie wie gewohnt mit Freigabe durch einen Verwalter. Von Hand geht es unter „Übernehmen als“ → „Neue Mod: …“.
 - Solche Mods tragen das Badge „noch nicht im Server-Feed“. Nach der Freigabe sehen die Mitspieler sie auch dann, wenn der Feed sie nicht meldet.
 
+### Update auf 1.1 (öffentliche Bewerbungsseite)
+
+1. Dateien hochladen (wie oben, `config/config.php` bleibt).
+2. `keyhelp-php85 bin/update-db.php` ausführen. Legt die Tabelle `applications` an. Neue Rechte „Bewerbungen sehen“
+   (`apply.review`) und „Bewerbungsseite bearbeiten“ (`apply.manage`) hat erst mal nur der Admin, unter **Rollen & Rechte** verteilbar.
+3. PHP braucht die Erweiterung **GD** (für die Bilder, ist bei KeyHelp normalerweise an). Der Ordner `var/bewerbung/` wird automatisch angelegt.
+
+Neu:
+- **Öffentliche Seite `/bewerben`** (ohne Login), z. B. für Discord-Posts oder Server-Listen. Bearbeiten unter **Bewerbungen → Seite bearbeiten**
+  (`/admin/bewerbungsseite`): Status offen/pausiert/voll mit Hinweis, an/aus, Suchmaschinen ja/nein, Hauptfarbe, hell/dunkel,
+  Schrift der Überschriften, Überschrift, Einleitung, bis zu 4 Eckdaten, Discord-Einladung, Info-Karte am Titelbild und die Abschnitte
+  Wer wir sind, Wen wir suchen (Aufgaben mit freien Plätzen), Spielzeiten, Voraussetzungen, FAQ und Bilder (an/aus, sortierbar).
+  Solange die Seite aus ist, sehen nur Verwalter sie („Vorschau ansehen“), alle anderen bekommen „nicht gefunden“.
+- **Bilder** (Titelbild, Bild bei „Wer wir sind“, Galerie bis 6): werden mit GD neu gespeichert, dabei fallen EXIF/GPS/Kameradaten weg.
+  Handyfotos werden vorher richtig herum gedreht. Ablage außerhalb von `public/`.
+- **Bewerbungsformular:** Name im Spiel, Kontakt per E-Mail und/oder Discord, Mindestalter, Einwilligung, bis zu 5 eigene Fragen
+  (kurz, lang, Auswahl, optional Pflicht).
+- **Bewerbungen** unter `/admin/bewerbungen` mit Status (neu, in Prüfung, angenommen, abgelehnt), interner Notiz und Löschen. Neue
+  Bewerbungen stehen als Zahl im Menü. Mail an die Verwalter ist optional und enthält keine Kontaktdaten, die Bewerbungen sind auch
+  ohne Mail in der App.
+- **Datenschutz:** keine IP gespeichert (nur gesalzener Hash fürs Rate-Limit, nach 2 Tagen geleert), automatische Löschung nach
+  einstellbarer Frist (Standard 90 Tage, macht der Cron), Bewerber bekommen nach dem Absenden einen Link zum Selbst-Löschen.
+  Spam-Schutz: verstecktes Feld, Mindestzeit fürs Ausfüllen, höchstens 3 Bewerbungen pro Anschluss und 30 insgesamt pro Tag.
+  Links zu Impressum und Datenschutzerklärung lassen sich eintragen und stehen dann unten auf der Seite.
+
 ---
 
 ## Nächste Phasen
