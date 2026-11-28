@@ -29,7 +29,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('success', basename($path) . ' aus dem Eingang gelöscht.');
             } elseif ($action === 'inbox_take') {
                 $target = (string) ($_POST['mod'] ?? '');
-                $mod = mod_name_valid($target) ? (q('SELECT * FROM server_mods WHERE mod_name = ?', [$target])->fetch() ?: null) : null;
+                if ($target === '__new__') {
+                    // Mod steht (noch) nicht im Stats-Feed: aus dem Dateinamen anlegen
+                    $target = pathinfo($path, PATHINFO_FILENAME);
+                    $mod = mod_register_new($target, $path);
+                } else {
+                    $mod = mod_name_valid($target) ? (q('SELECT * FROM server_mods WHERE mod_name = ?', [$target])->fetch() ?: null) : null;
+                }
                 if ($mod === null) {
                     throw new RuntimeException('Bitte eine Mod aus der Liste auswählen.');
                 }
@@ -87,7 +93,10 @@ foreach ($all as $m) {
     if ((int) $m['is_approved'] !== 1 && $m['state'] !== 'missing') {
         continue;   // wartet auf Freigabe: nur im Abschnitt „Per FTP bereitgestellt“ für Verwalter
     }
-    if ($m['state'] !== 'missing' && ((int) $m['on_server'] === 1 || $canManage) && ((int) $m['is_hidden'] === 0 || $canManage)) {
+    // Mitspieler sehen Mods, die der Server meldet, und solche, die ein Verwalter selbst angelegt hat und die der Feed
+    // noch nie gemeldet hat (changed_at leer). Was mal da war und jetzt fehlt, sehen nur Verwalter.
+    $visible = (int) $m['on_server'] === 1 || $m['changed_at'] === null;
+    if ($m['state'] !== 'missing' && ($visible || $canManage) && ((int) $m['is_hidden'] === 0 || $canManage)) {
         $mods[] = $m;
     } elseif ($canManage && $m['state'] === 'missing' && (int) $m['on_server'] === 1) {
         $rest[] = $m;

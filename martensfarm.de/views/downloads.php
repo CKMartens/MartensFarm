@@ -44,7 +44,7 @@ $uploadForm = function (array $m, string $label) use ($limitMb): void { ?>
                         <strong><?= e($m['title'] ?: $m['mod_name']) ?></strong><?= $stateBadge[$m['state']] ?>
                         <?php if ((int) $m['is_private'] === 1): ?> <span class="badge warn" title="Vor dem Herunterladen kommt ein Hinweis">🔒 private Mod</span><?php endif; ?>
                         <?php if ((int) $m['is_hidden'] === 1): ?> <span class="badge">ausgeblendet</span><?php endif; ?>
-                        <?php if ((int) $m['on_server'] === 0): ?> <span class="badge">nicht mehr auf dem Server</span><?php endif; ?>
+                        <?php if ((int) $m['on_server'] === 0): ?> <span class="badge"><?= $m['changed_at'] === null ? 'noch nicht im Server-Feed' : 'nicht mehr auf dem Server' ?></span><?php endif; ?>
                         <?php if ($m['file_uploaded_at'] && strtotime((string) $m['file_uploaded_at']) > time() - 7 * 86400): ?> <span class="badge ok">neu</span><?php endif; ?>
                         <div class="muted small"><code><?= e($m['mod_name']) ?>.zip</code> · SHA-256 <code title="<?= e($m['file_sha256']) ?>"><?= e(substr((string) $m['file_sha256'], 0, 12)) ?>…</code></div>
                         <?php if ($m['note']): ?><div class="small pre-line"><?= e($m['note']) ?></div><?php endif; ?>
@@ -179,6 +179,9 @@ $uploadForm = function (array $m, string $label) use ($limitMb): void { ?>
                                 <input type="hidden" name="file" value="<?= e($f['file']) ?>">
                                 <select name="mod" required aria-label="Mod für <?= e($f['file']) ?>">
                                     <option value="">– Mod wählen –</option>
+                                    <?php if ($f['new'] !== null): ?>
+                                        <option value="__new__" selected>Neue Mod: <?= e($f['new']) ?> (noch nicht im Server-Feed)</option>
+                                    <?php endif; ?>
                                     <?php foreach ($modChoices as $c): ?>
                                         <option value="<?= e($c['mod_name']) ?>"<?= strcasecmp($pre, (string) $c['mod_name']) === 0 ? ' selected' : '' ?>>
                                             <?= e(($c['title'] ?: $c['mod_name']) . ' (' . $c['mod_name'] . ')' . ((int) $c['on_server'] === 1 ? '' : ' – nicht auf dem Server')) ?>
@@ -189,7 +192,8 @@ $uploadForm = function (array $m, string $label) use ($limitMb): void { ?>
                                 <button class="btn btn-primary" type="submit"<?= $f['ready'] && !$f['problem'] ? '' : ' disabled' ?> title="Von Hand übernommen ist sie gleich freigegeben">Übernehmen</button>
                             </form>
                             <?php if ($f['mod'] === null && $f['guess'] !== null): ?><div class="muted small">Vorschlag nach Dateinamen, bitte prüfen.</div><?php endif; ?>
-                            <?php if ($f['mod'] === null && $f['guess'] === null): ?><div class="muted small">Name passt zu keiner Mod aus der Server-Liste.</div><?php endif; ?>
+                            <?php if ($f['new'] !== null): ?><div class="muted small">Der Server meldet diese Mod noch nicht (Gameserver seit dem Hochladen neu gestartet? Mod im Savegame aktiviert?). Sie wird aus dem Dateinamen angelegt<?= config('downloads.inbox_auto', true) ? ', der Cron übernimmt sie auch selbst' : '' ?>.</div>
+                            <?php elseif ($f['mod'] === null && $f['guess'] === null): ?><div class="muted small">Name passt zu keiner Mod aus der Server-Liste und taugt nicht als Mod-Name (erwartet z. B. <code>FS25_Irgendwas.zip</code>).</div><?php endif; ?>
                         </td>
                         <td class="num">
                             <form method="post" action="<?= e(url('downloads')) ?>">

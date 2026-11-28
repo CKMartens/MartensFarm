@@ -207,6 +207,9 @@ function mods_inbox_list(): array
             $stripped = strtolower((string) preg_replace('/(\s*\(\d+\)|[_\- ]v?\d+(\.\d+)+)$/i', '', $base));
             $guess = $byLower[$stripped] ?? null;
         }
+        // Weder Treffer noch Vorschlag: neue Mod, die (noch) nicht im Stats-Feed steht, z. B. weil der
+        // Gameserver seit dem Hochladen nicht neu gestartet wurde. Dateiname = Mod-Name.
+        $newName = ($exact === null && $guess === null && mod_name_valid($base)) ? $base : null;
         clearstatcache(true, $path);
         $mtime = (int) filemtime($path);
         $out[] = [
@@ -217,6 +220,7 @@ function mods_inbox_list(): array
             'ready' => $mtime <= time() - MODS_INBOX_SETTLE_S,
             'mod'   => $exact,
             'guess' => $guess,
+            'new'   => $newName,
         ];
     }
     usort($out, fn($a, $b) => strcasecmp($a['file'], $b['file']));
@@ -257,6 +261,22 @@ function mod_take_from_inbox(array $mod, string $path, ?int $userId, bool $appro
     return mod_store_file($mod, $path, $userId, 'aus dem FTP-Eingang übernommen', $move, $approved, $private);
 }
 
+/**
+ * Mod anlegen, die der Stats-Feed (noch) nicht meldet: Name aus dem Dateinamen, Titel aus der modDesc.xml.
+ * on_server = 0, bis der Gameserver sie meldet (dann setzt sync_server_mods Version, Autor und on_server).
+ * Gibt den Datensatz zurück. Gibt es die Mod schon, bleibt sie unverändert.
+ */
+function mod_register_new(string $name, string $zipPath): array
+{
+    if (!mod_name_valid($name)) {
+        throw new RuntimeException('„' . $name . '“ ist kein gültiger Mod-Name (erwartet z. B. FS25_Irgendwas.zip).');
+    }
+    $info = mod_inspect_zip($zipPath);   // wirft bei kaputter ZIP oder fehlender modDesc.xml
+    q('INSERT IGNORE INTO server_mods (mod_name, title, on_server, first_seen_at, last_seen_at) VALUES (?, ?, 0, ?, ?)',
+        [$name, $info['title'] !== null ? mb_substr($info['title'], 0, 200) : null, now(), now()]);
+    return q('SELECT * FROM server_mods WHERE mod_name = ?', [$name])->fetch();
+}
+
 function mod_inbox_delete(string $path): void
 {
     if (!@unlink($path)) {
@@ -277,11 +297,14 @@ function mods_inbox_auto_import(): array
     $seen = array_filter(explode(',', (string) setting_get('mods_inbox_failed', '')));
     $failed = [];
     foreach (mods_inbox_list() as $f) {
-        if ($f['mod'] === null || !$f['ready']) {
+        if (($f['mod'] === null && $f['new'] === null) || !$f['ready']) {
             continue;
         }
-        $mod = q('SELECT * FROM server_mods WHERE mod_name = ?', [$f['mod']['mod_name']])->fetch();
         try {
+            // Unbekannte Mod mit sauberem Namen: anlegen, übernehmen, Freigabe wie immer durch den Verwalter
+            $mod = $f['mod'] !== null
+                ? q('SELECT * FROM server_mods WHERE mod_name = ?', [$f['mod']['mod_name']])->fetch()
+                : mod_register_new((string) $f['new'], $f['path']);
             $log[] = 'Downloads: ' . mod_take_from_inbox($mod, $f['path'], null, false);
         } catch (RuntimeException $e) {
             // bleibt im Eingang, der Verwalter sieht den Fehler unter /downloads. Pro Datei-Stand nur einmal loggen.
