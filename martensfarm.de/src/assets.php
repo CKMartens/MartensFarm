@@ -18,6 +18,9 @@ const ASSET_SECTIONS = [
     'placeables' => 'Gebäude',
 ];
 
+/** Waren, die nicht ins Vermögen zählen: Wasser hat im Spiel nur einen Einkaufspreis, verkaufen kann man es nicht */
+const ASSET_SKIP_FILLS = ['WATER'];
+
 /**
  * Preis je Liter für eine Ware: bester Preis an einer Verkaufsstelle, sonst Wirtschaftspreis, sonst Grundpreis
  * (alles aus der Export-Mod), zuletzt der Preis aus economy.xml im aktuellen Spielmonat (der ist je 1.000 l).
@@ -101,16 +104,19 @@ function farm_assets(int $farmId, ?int $sgId = null): array
         }
     }
 
-    // Lager: Silos, Lager, Produktionen und die Produkte in den Ställen (Milch, Mist, Gülle, Stroh …), ohne Wasser
+    // Lager: Silos, Lager, Produktionen und die Produkte in den Ställen (Milch, Mist, Gülle, Stroh …), ohne Wasser (ASSET_SKIP_FILLS)
     $totals = [];
     foreach (q("SELECT fills FROM storages WHERE savegame_id <=> ? AND farm_id = ? AND removed_at IS NULL AND kind <> 'husbandry'", [$sgId, $farmId])->fetchAll(PDO::FETCH_COLUMN) as $json) {
         foreach (json_decode((string) $json, true) ?: [] as $type => $f) {
+            if (in_array($type, ASSET_SKIP_FILLS, true)) {
+                continue;
+            }
             $totals[$type] = ($totals[$type] ?? 0) + (float) $f['level'];
         }
     }
     foreach (q('SELECT storage FROM husbandries WHERE savegame_id <=> ? AND farm_id = ? AND removed_at IS NULL', [$sgId, $farmId])->fetchAll(PDO::FETCH_COLUMN) as $json) {
         foreach (json_decode((string) $json, true) ?: [] as $type => $f) {
-            if ($type !== 'WATER') {
+            if (!in_array($type, ASSET_SKIP_FILLS, true)) {
                 $totals[$type] = ($totals[$type] ?? 0) + (float) $f['level'];
             }
         }

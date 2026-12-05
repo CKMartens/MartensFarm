@@ -448,6 +448,13 @@ Neu:
   automatisch an, sofern die Export-Mod im neuen Savegame aktiv ist. Nach „Neues Spiel“ sind die alten weg, vorher bleiben sie als Archiv stehen.
 - Zurückspielen einer Sicherung: steht in `LIESMICH.txt` im ZIP (`mariadb … < datenbank.sql`).
 
+### Update auf 1.2.1 (Nachbesserung nach dem Echttest)
+
+Nur Dateien hochladen, keine Datenbankänderung. Export-Mod **0.4.1** auf den Gameserver.
+- Mod exportiert Fahrzeuge, Gebäude und Farmlands nur noch für echte Höfe (nicht Hof 15 = Map). Leere Ställe gelten nicht mehr als „animalValue fehlt“.
+- Wasser zählt nicht mehr zum Lagerbestand (hat nur einen Einkaufspreis).
+- `bin/check-mod-export.php` zeigt Fahrzeuge, Farmlands und Gebäude je Hof.
+
 ---
 
 ## Nächste Phasen
