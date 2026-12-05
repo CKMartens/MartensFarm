@@ -97,7 +97,7 @@ try {
             }
         }
         // Ab Schema 4: Werte für die Vermögensliste
-        if ($mf['vehicles'] === null) {
+        if ($mf['schema'] < 4) {
             echo "[INFO] Keine Vermögenswerte im Block (erst ab Mod 0.4).\n";
         } else {
             $sum = fn(array $rows, string $k): string => fmt_num(array_sum(array_map(fn($r) => (float) ($r[$k] ?? 0), $rows)));

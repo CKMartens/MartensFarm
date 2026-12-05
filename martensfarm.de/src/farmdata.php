@@ -258,6 +258,14 @@ function parse_mf_export(SimpleXMLElement $mf): array
         }
     }
 
+    // Ab Schema 4 liefert die Mod diese Abschnitte immer. Bis 0.4.1 fehlte ein leerer Abschnitt ganz
+    // (z. B. noch keine Fahrzeuge auf einer neuen Map), das heißt dann „leer“ und nicht „nicht geliefert“.
+    if ($out['schema'] >= 4) {
+        foreach (['vehicles', 'farmlands', 'placeables', 'prices'] as $part) {
+            $out[$part] ??= [];
+        }
+    }
+
     // Ab Schema 3: Geldbewegungen je Hof, Spieltag und Art (seit Serverstart, die letzten Tage)
     if (isset($mf->finances)) {
         $days = [];

@@ -12,7 +12,7 @@
 --   * was eine Spielversion nicht liefert, fehlt einfach und landet in <diag missing="...">.
 
 MartensFarmExport = {}
-MartensFarmExport.VERSION = "0.4.1"
+MartensFarmExport.VERSION = "0.4.2"
 MartensFarmExport.SCHEMA = 4
 MartensFarmExport.hooked = false
 MartensFarmExport.moneyHooked = false
@@ -600,6 +600,8 @@ local function writeVehicles(w, base)
         if value ~= nil then w.str(k .. "#value", num(value)) else noValue = true end
         n = n + 1
     end
+    -- Abschnitt immer schreiben (auch leer), damit die App sieht, dass die Mod ihn liefert
+    w.int(base .. ".vehicles#count", n)
     if noValue then miss("vehicleValue") end
     return n
 end
@@ -627,6 +629,8 @@ local function writeFarmlands(w, base)
             n = n + 1
         end
     end
+    -- Abschnitt immer schreiben (auch leer), damit die App sieht, dass die Mod ihn liefert
+    w.int(base .. ".farmlands#count", n)
     return n
 end
 
@@ -659,6 +663,8 @@ local function writePlaceables(w, base)
         if r.value ~= nil then w.str(k .. "#value", num(r.value)) end
         n = n + 1
     end
+    -- Abschnitt immer schreiben (auch leer), damit die App sieht, dass die Mod ihn liefert
+    w.int(base .. ".placeables#count", n)
     return n
 end
 
@@ -731,6 +737,8 @@ local function writePrices(w, base)
         if best[ftIndex] ~= nil then w.str(k .. "#bestPerLiter", string.format("%.5f", best[ftIndex])) end
         n = n + 1
     end
+    -- Abschnitt immer schreiben (auch leer), damit die App sieht, dass die Mod ihn liefert
+    w.int(base .. ".prices#count", n)
     return n
 end
 
