@@ -13,6 +13,7 @@ Holt die Daten automatisch vom Dedicated Server (Nitrado) und zeigt sie euch im 
 - Downloads: Mods, die nicht im ModHub sind, für die Mitspieler; Server-Liste automatisch aus dem Stats-Feed (ab 0.6)
 - Nachrichtenboard: Ankündigungen, Mod-Wünsche und Hinweise zu Aufgaben, Lohnaufträgen und Fahrzeugen (ab 0.11)
 - Aufgaben-Board mit automatischen Werkstatt- und Tierpflege-Aufgaben, Lohnaufträge mit Buchungsvorschlag (ab 0.7), Löschen (ab 0.9) und Archiv (ab 0.15)
+- Vermögensliste je Hof als Seite, CSV und Text; Spiel sichern und neues Spiel einrichten für den Map-Wechsel (ab 1.2)
 
 ---
 
@@ -30,6 +31,7 @@ martensfarm.de/          (= /home/users/cmartens/www/martensfarm.de)
 ├── cron/import.php  ← Abruf vom Gameserver (Cronjob)
 ├── bin/             ← Werkzeuge: check.php, create-admin.php
 ├── var/cache/       ← Zwischenspeicher (Kartenbild), legt die App selbst an
+├── var/backups/     ← Sicherungen aus „Spiel sichern & neu“ (ab 1.2), legt die App selbst an
 └── sql/schema.sql   ← Datenbank-Tabellen
 ```
 
@@ -157,6 +159,8 @@ des alten und leert die Preise. Fahrzeuge, Ställe, Lager und der Geldverlauf h�
 Lager und Ställe der neuen Map entstehen von selbst beim ersten Save auf der neuen Map (Export-Mod), dafür ist nichts zu tun.
 Bis dahin zeigt die App noch den alten Stand.
 Welche Höfe zählen, wie sie heißen und ab wann es Hinweise gibt, stellt der Admin unter **Einstellungen** ein.
+
+Für einen echten Neuanfang auf einer neuen Map gibt es ab 1.2 **Verwaltung → Spiel sichern & neu** (siehe unten).
 
 ### Update auf 0.2
 
@@ -417,6 +421,32 @@ Neu:
   einstellbarer Frist (Standard 90 Tage, macht der Cron), Bewerber bekommen nach dem Absenden einen Link zum Selbst-Löschen.
   Spam-Schutz: verstecktes Feld, Mindestzeit fürs Ausfüllen, höchstens 3 Bewerbungen pro Anschluss und 30 insgesamt pro Tag.
   Links zu Impressum und Datenschutzerklärung lassen sich eintragen und stehen dann unten auf der Seite.
+
+### Update auf 1.2 (Map-Wechsel: Spiel sichern, neues Spiel, Vermögensliste)
+
+1. Dateien hochladen (wie oben, `config/config.php` bleibt).
+2. `keyhelp-php85 bin/update-db.php` ausführen. Legt `vehicle_values`, `farmland_values`, `placeable_values` und `fill_prices` an
+   und ergänzt `husbandries.animal_value`. Das neue Recht „Spiel sichern & neu einrichten“ (`admin.game`) hat nur der Admin.
+3. Export-Mod **0.4.0** auf den Gameserver (Server stoppen, ZIP per FTP in den Mod-Ordner, starten). Ohne die neue Mod funktioniert
+   alles, die Vermögensliste zeigt dann aber nur Geld, Kredit und Mengen, die Werte stehen als „unbekannt“ drin.
+4. PHP braucht die Erweiterung **zip** (für die Sicherung, ist bei KeyHelp normalerweise an). `var/backups/` legt die App selbst an.
+
+Neu:
+- **Vermögen** (`/vermoegen`, Recht *Finanzen sehen*, wie bei den Finanzen nur der eigene Hof, mit *Alle Höfe* alle):
+  Kontostand, Kredit, Fahrzeuge zum Zeitwert (geleaste zählen nicht), Tiere, Lager (Silos, Produktionen und Stall-Produkte, bewertet
+  zum besten Preis an einer Verkaufsstelle), Farmlands zum Kaufpreis, Gebäude zum Verkaufswert, Gesamtvermögen. Download als CSV
+  (Excel, Semikolon) und Text.
+- **Verwaltung → Spiel sichern & neu** (`/admin/spiel`):
+  - *Jetzt sichern*: ZIP in `var/backups/` mit komplettem Datenbank-Dump (`datenbank.sql`), Modliste des Servers (CSV und Text),
+    Vermögensliste je Hof, Kartenbild, Bildern der Bewerbungsseite und auf Wunsch den Mod-ZIPs. Herunterladen und löschen auf derselben Seite.
+    Die Modliste gibt es auch einzeln als CSV oder Text. Die Sicherung ist vertraulich (Mailadressen, Gameserver-Zugang).
+  - *Neues Spiel einrichten*: sichert automatisch und löscht dann alle Spieldaten (Fahrzeuge, Ställe, Lager, Finanzen, Aufgaben,
+    Lohnaufträge, Savegames, Preise, Kalender). Fragt, ob die Mitspieler mit Rollen übernommen werden (oder mit Rolle „Spieler“, oder gar
+    nicht), ob die Hofzuordnung, die Downloadverwaltung und das Nachrichtenboard bleiben. Bestätigung durch Eintippen von `NEUES SPIEL`.
+  - Bis auf dem Server die neue Map läuft, liest der Cron das alte Spiel nicht wieder ein (abschaltbar).
+- **Lager bei Map-Wechsel:** Lager, Ställe und Fahrzeuge hängen am Savegame. Die der neuen Map legt der Import beim ersten Save
+  automatisch an, sofern die Export-Mod im neuen Savegame aktiv ist. Nach „Neues Spiel“ sind die alten weg, vorher bleiben sie als Archiv stehen.
+- Zurückspielen einer Sicherung: steht in `LIESMICH.txt` im ZIP (`mariadb … < datenbank.sql`).
 
 ---
 

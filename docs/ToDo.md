@@ -1,6 +1,6 @@
 # ToDo / Roadmap
 
-Stand: 16.11.2026. Basis ist Carstens Ideenliste, ergänzt um die abgestimmten Entscheidungen.
+Stand: 05.12.2026. Basis ist Carstens Ideenliste, ergänzt um die abgestimmten Entscheidungen.
 
 **Rahmen für alles:**
 - Server steht im Hetzner-Netz: keine offenen Formulare, Rate-Limits, schonende Abrufe
@@ -22,6 +22,8 @@ Stand: 16.11.2026. Basis ist Carstens Ideenliste, ergänzt um die abgestimmten E
 | 7 | Nachrichtenboard: Mod-Wünsche, Adminbenachrichtigungen, Hinweise zu Aufgaben | erledigt (0.11) |
 | 8 | Anpassungen nach dem Spieleabend 16.11. (siehe unten) | erledigt (0.15) |
 | 9 | Lohnauftrag an KI-Helfer, **Release-Kandidat 1.0 RC** – ab jetzt Testphase | erledigt (1.0 RC) |
+| 10 | Öffentliche Bewerbungsseite | erledigt (1.1) |
+| 11 | **Map-Wechsel:** Spiel sichern, neues Spiel einrichten, Vermögensliste (siehe unten) | erledigt (1.2) |
 
 ---
 
@@ -137,6 +139,19 @@ Seite `/nachrichten` (0.11). Ein Ort für alles, was nicht direkt eine Aufgabe o
 - [x] Ausblenden statt löschen, der Urheber bleibt erhalten (wie bei Aufgaben und Buchungen)
 - [x] Schutz wie überall: nur angemeldet, CSRF, Rate-Limit pro Nutzer (30/Stunde), Text ohne HTML (Ausgabe escapen)
 - [ ] Später: Benachrichtigung per Discord-Webhook (siehe Phase 3)
+
+## Map-Wechsel ✔
+
+Wunsch Carsten 05.12.2026, umgesetzt in 1.2 (Export-Mod 0.4.0).
+
+- [x] **Spiel sichern:** Button unter Verwaltung → *Spiel sichern & neu*. ZIP mit Datenbank-Dump, Modliste (CSV und Text), Vermögensliste je Hof, Kartenbild, Bildern der Bewerbungsseite, optional den Mod-ZIPs. Liegt in `var/backups/`, Download und Löschen in der App
+- [x] **Modliste** des Servers (aus dem Stats-Feed) einzeln als CSV oder Text
+- [x] **Neues Spiel einrichten:** sichert automatisch, löscht die Spieldaten. Fragt, ob Mitspieler mit Rollen übernommen werden (oder als „Spieler“, oder gar nicht), dazu Hofzuordnung, Downloads, Nachrichtenboard. Bis die neue Map läuft, liest der Cron das alte Spiel nicht wieder ein
+- [x] **Vermögensliste** des eigenen Hofs (`/vermoegen`): Gesamtvermögen, Geld, Kredit, Fahrzeuge (Zeitwert), Tiere, Lager, Farmlands, Gebäude. Als CSV und Text
+- [x] Export-Mod 0.4.0 liefert dafür Zeitwert der Fahrzeuge, Wert der Tiere, eigene Farmlands mit Preis, Gebäude mit Verkaufswert und Warenpreise
+- [x] Frage „Werden die Lager bei Map-Wechsel automatisch neu generiert?“: Ja. Lager, Ställe und Fahrzeuge hängen am Savegame, die der neuen Map legt der Import beim ersten Save an (Export-Mod muss im neuen Savegame aktiv sein)
+- [ ] Im echten Spiel prüfen: Stimmen Zeitwerte und Tierwerte mit dem Spiel überein (`bin/check-mod-export.php`, Abschnitt Vermögenswerte)?
+- [ ] Später vielleicht: Paletten und Ballen mitzählen, Vermögensverlauf je Spielmonat
 
 ## Administration
 

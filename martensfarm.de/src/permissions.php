@@ -19,6 +19,7 @@ const PERMISSIONS = [
     'admin.users'    => ['Verwaltung', 'Nutzer & Höfe verwalten', 'Nutzer anlegen, bearbeiten, sperren, Höfe umbenennen'],
     'admin.roles'    => ['Verwaltung', 'Rollen & Rechte verwalten', 'Wer das darf, kann sich selbst weitere Rechte geben'],
     'admin.settings' => ['Verwaltung', 'Einstellungen ändern', 'Höfe, Schwellen, Savegame und „Jetzt abrufen“'],
+    'admin.game'     => ['Verwaltung', 'Spiel sichern & neu einrichten', 'Sicherung mit Datenbank, Dateien und Modliste herunterladen, Spieldaten für ein neues Spiel zurücksetzen'],
     'game.calendar'  => ['Spiel', 'Spielmonat setzen', 'Monat und Tag auf der Preise-Seite einstellen'],
     'finance.view'      => ['Finanzen', 'Finanzen sehen', 'Kassenbuch und Abgleich des eigenen Hofs ansehen'],
     'finance.book'      => ['Finanzen', 'Buchen', 'Einnahmen und Ausgaben erfassen, Vorschläge übernehmen, eigene Buchungen stornieren'],

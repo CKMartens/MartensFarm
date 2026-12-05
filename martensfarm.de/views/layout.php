@@ -39,6 +39,7 @@ $items = [
                 <?php endforeach; ?>
                 <?php if (can($u, 'finance.view')): ?>
                     <a class="nav-item<?= $nav === 'finanzen' ? ' active' : '' ?>" href="<?= e(url('finanzen')) ?>"><span class="nav-icon">📒</span>Finanzen</a>
+                    <a class="nav-item<?= $nav === 'vermoegen' ? ' active' : '' ?>" href="<?= e(url('vermoegen')) ?>"><span class="nav-icon">💰</span>Vermögen</a>
                 <?php endif; ?>
                 <div class="nav-title">Organisation</div>
                 <a class="nav-item<?= $nav === 'aufgaben' ? ' active' : '' ?>" href="<?= e(url('aufgaben')) ?>"><span class="nav-icon">☑</span>Aufgaben</a>
@@ -53,7 +54,7 @@ $items = [
                     <?php $newApps = can($u, 'apply.review') ? apply_new_count() : 0; ?>
                     <a class="nav-item<?= in_array($nav, ['bewerbungen', 'bewerbungsseite'], true) ? ' active' : '' ?>" href="<?= e(url(can($u, 'apply.review') ? 'admin/bewerbungen' : 'admin/bewerbungsseite')) ?>"><span class="nav-icon">📝</span>Bewerbungen<?= $newApps ? ' <span class="nav-badge" title="neue Bewerbungen">' . $newApps . '</span>' : '' ?></a>
                 <?php endif; ?>
-                <?php if (can_any($u, ['admin.users', 'admin.roles', 'admin.settings', 'finance.manage', 'finance.delete'])): ?>
+                <?php if (can_any($u, ['admin.users', 'admin.roles', 'admin.settings', 'admin.game', 'finance.manage', 'finance.delete'])): ?>
                     <div class="nav-title">Verwaltung</div>
                     <?php if (can($u, 'admin.users')): ?>
                         <a class="nav-item<?= $nav === 'nutzer' ? ' active' : '' ?>" href="<?= e(url('admin/nutzer')) ?>"><span class="nav-icon">👥</span>Nutzer &amp; Höfe</a>
@@ -69,6 +70,9 @@ $items = [
                     <?php endif; ?>
                     <?php if (can($u, 'admin.settings')): ?>
                         <a class="nav-item<?= $nav === 'einstellungen' ? ' active' : '' ?>" href="<?= e(url('admin/einstellungen')) ?>"><span class="nav-icon">⚙</span>Einstellungen</a>
+                    <?php endif; ?>
+                    <?php if (can($u, 'admin.game')): ?>
+                        <a class="nav-item<?= $nav === 'spiel' ? ' active' : '' ?>" href="<?= e(url('admin/spiel')) ?>"><span class="nav-icon">💾</span>Spiel sichern &amp; neu</a>
                     <?php endif; ?>
                 <?php endif; ?>
             </nav>

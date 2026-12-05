@@ -143,6 +143,10 @@ function parse_mf_export(SimpleXMLElement $mf): array
         'husbandries' => [],
         'storages'    => [],
         'finances'    => null,
+        'vehicles'    => null,   // ab Schema 4: Werte für die Vermögensliste (null = nicht im Block)
+        'farmlands'   => null,
+        'placeables'  => null,
+        'prices'      => null,
         'missing'     => isset($mf->diag) ? array_filter(explode(',', (string) $mf->diag['missing'])) : [],
     ];
     if (isset($mf->game)) {
@@ -192,6 +196,7 @@ function parse_mf_export(SimpleXMLElement $mf): array
             'max_animals'   => isset($h['maxAnimals']) ? (int) $h['maxAnimals'] : null,
             'productivity'  => mf_float($h, 'productivity'),
             'health'        => mf_float($h, 'health'),
+            'animal_value'  => mf_float($h, 'animalValue'),
             'food_total'    => round($foodTotal, 2),
             'food_capacity' => mf_float($h, 'foodCapacity'),
             'food_per_day'  => mf_float($h, 'foodPerDay'),
@@ -212,6 +217,47 @@ function parse_mf_export(SimpleXMLElement $mf): array
             'fills'       => mf_fills($s),
         ];
     }
+    // Ab Schema 4: Zeitwerte der Fahrzeuge, eigene Farmlands, Gebäude und Warenpreise
+    if (isset($mf->vehicles)) {
+        $out['vehicles'] = [];
+        foreach ($mf->vehicles->vehicle ?? [] as $v) {
+            $out['vehicles'][] = [
+                'unique_id' => mb_substr((string) $v['id'], 0, 64),
+                'farm_id'   => (int) $v['farmId'],
+                'state'     => mb_substr((string) $v['state'], 0, 20),
+                'price'     => mf_float($v, 'price'),
+                'value'     => mf_float($v, 'value'),
+            ];
+        }
+    }
+    if (isset($mf->farmlands)) {
+        $out['farmlands'] = [];
+        foreach ($mf->farmlands->farmland ?? [] as $f) {
+            $out['farmlands'][] = ['id' => (int) $f['id'], 'farm_id' => (int) $f['farmId'], 'price' => mf_float($f, 'price'), 'area' => mf_float($f, 'area')];
+        }
+    }
+    if (isset($mf->placeables)) {
+        $out['placeables'] = [];
+        foreach ($mf->placeables->placeable ?? [] as $p) {
+            $out['placeables'][] = [
+                'key'     => mb_substr((string) $p['key'], 0, 80),
+                'farm_id' => (int) $p['farmId'],
+                'name'    => (string) $p['name'],
+                'price'   => mf_float($p, 'price'),
+                'value'   => mf_float($p, 'value'),
+            ];
+        }
+    }
+    if (isset($mf->prices)) {
+        $out['prices'] = [];
+        foreach ($mf->prices->price ?? [] as $p) {
+            $type = mb_substr((string) $p['fillType'], 0, 50);
+            if ($type !== '') {
+                $out['prices'][$type] = ['per_liter' => mf_float($p, 'perLiter'), 'base' => mf_float($p, 'basePerLiter'), 'best' => mf_float($p, 'bestPerLiter')];
+            }
+        }
+    }
+
     // Ab Schema 3: Geldbewegungen je Hof, Spieltag und Art (seit Serverstart, die letzten Tage)
     if (isset($mf->finances)) {
         $days = [];
@@ -280,16 +326,17 @@ function import_mf_export(array $mf, int $savegameId, string $now, array &$log):
         if ($h['farm_id'] < 0 || $h['farm_id'] > 255) {
             continue;
         }
-        q('INSERT INTO husbandries (savegame_id, pen_key, farm_id, name, animal_type, animals, max_animals, productivity, health,
+        q('INSERT INTO husbandries (savegame_id, pen_key, farm_id, name, animal_type, animals, max_animals, productivity, health, animal_value,
              food_total, food_capacity, food_per_day, water_auto, water_per_day, straw_per_day, foods, storage, updated_at, removed_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
            ON DUPLICATE KEY UPDATE farm_id = VALUES(farm_id), name = VALUES(name), animal_type = VALUES(animal_type), animals = VALUES(animals),
-             max_animals = VALUES(max_animals), productivity = VALUES(productivity), health = VALUES(health), food_total = VALUES(food_total),
+             max_animals = VALUES(max_animals), productivity = VALUES(productivity), health = VALUES(health), animal_value = VALUES(animal_value), food_total = VALUES(food_total),
              food_capacity = VALUES(food_capacity), food_per_day = VALUES(food_per_day), water_auto = VALUES(water_auto),
              water_per_day = VALUES(water_per_day), straw_per_day = VALUES(straw_per_day), foods = VALUES(foods), storage = VALUES(storage),
              updated_at = VALUES(updated_at), removed_at = NULL', [
             $savegameId, $h['pen_key'], $h['farm_id'], mb_substr($h['name'] ?: 'Stall', 0, 150), mb_substr($h['animal_type'], 0, 50) ?: null,
-            max(0, $h['animals']), $h['max_animals'], $h['productivity'], $h['health'], $h['food_total'], $h['food_capacity'],
+            max(0, $h['animals']), $h['max_animals'], $h['productivity'], $h['health'],
+            $h['animal_value'] !== null ? (int) round($h['animal_value']) : null, $h['food_total'], $h['food_capacity'],
             $h['food_per_day'], $h['water_auto'] === null ? null : (int) $h['water_auto'], $h['water_per_day'], $h['straw_per_day'],
             json_encode($h['foods']), json_encode($h['storage']), $now,
         ]);
@@ -315,6 +362,8 @@ function import_mf_export(array $mf, int $savegameId, string $now, array &$log):
         import_game_finances($mf['finances'], $savegameId, $now);
     }
 
+    import_mf_asset_values($mf, $savegameId, $now);
+
     // Spielkalender vom Server übernehmen (ersetzt das manuelle Setzen auf der Preisseite)
     $env = $mf['environment'];
     if ($env && $env['period'] !== null && $env['period'] >= 1 && $env['period'] <= 12) {
@@ -333,10 +382,58 @@ function import_mf_export(array $mf, int $savegameId, string $now, array &$log):
         'schema' => $mf['schema'], 'mod_version' => $mf['mod_version'], 'written_at' => $mf['written_at'],
         'imported_at' => $now, 'missing' => array_values($mf['missing']),
     ]));
-    $log[] = sprintf('Export-Mod %s: %d Höfe, %d Ställe, %d Lager, %d Finanz-Tage (Stand %s).',
+    $log[] = sprintf('Export-Mod %s: %d Höfe, %d Ställe, %d Lager, %d Finanz-Tage%s (Stand %s).',
         $mf['mod_version'], count($mf['farms']), count($mf['husbandries']), count($mf['storages']),
-        count($mf['finances']['days'] ?? []), $mf['written_at']);
+        count($mf['finances']['days'] ?? []),
+        $mf['vehicles'] !== null ? sprintf(', Werte: %d Fahrzeuge, %d Farmlands, %d Gebäude, %d Preise', count($mf['vehicles']), count($mf['farmlands'] ?? []), count($mf['placeables'] ?? []), count($mf['prices'] ?? [])) : '',
+        $mf['written_at']);
     return $mf['farms'] !== [];
+}
+
+/**
+ * Werte für die Vermögensliste (Export-Mod ab 0.4) übernehmen. Jeder Teil ersetzt den alten Stand des Savegames komplett,
+ * aber nur, wenn er im Block vorkommt (ältere Mod-Versionen lassen die Tabellen also in Ruhe).
+ */
+function import_mf_asset_values(array $mf, int $savegameId, string $now): void
+{
+    $round = fn(?float $v): ?int => $v === null ? null : (int) round($v);
+    if ($mf['vehicles'] !== null) {
+        q('DELETE FROM vehicle_values WHERE savegame_id = ?', [$savegameId]);
+        foreach ($mf['vehicles'] as $v) {
+            if ($v['unique_id'] === '' || $v['farm_id'] < 1 || $v['farm_id'] > 255) {
+                continue;
+            }
+            q('INSERT IGNORE INTO vehicle_values (savegame_id, unique_id, farm_id, property_state, price, sell_value, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$savegameId, $v['unique_id'], $v['farm_id'], $v['state'] ?: null, $round($v['price']), $round($v['value']), $now]);
+        }
+    }
+    if ($mf['farmlands'] !== null) {
+        q('DELETE FROM farmland_values WHERE savegame_id = ?', [$savegameId]);
+        foreach ($mf['farmlands'] as $f) {
+            if ($f['id'] < 1 || $f['farm_id'] < 1 || $f['farm_id'] > 255) {
+                continue;
+            }
+            q('INSERT IGNORE INTO farmland_values (savegame_id, farmland_id, farm_id, price, area_ha, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+                [$savegameId, $f['id'], $f['farm_id'], $round($f['price']), $f['area'], $now]);
+        }
+    }
+    if ($mf['placeables'] !== null) {
+        q('DELETE FROM placeable_values WHERE savegame_id = ?', [$savegameId]);
+        foreach ($mf['placeables'] as $p) {
+            if ($p['key'] === '' || $p['farm_id'] < 1 || $p['farm_id'] > 255) {
+                continue;
+            }
+            q('INSERT IGNORE INTO placeable_values (savegame_id, placeable_key, farm_id, name, price, sell_value, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [$savegameId, $p['key'], $p['farm_id'], mb_substr($p['name'] ?: 'Gebäude', 0, 150), $round($p['price']), $round($p['value']), $now]);
+        }
+    }
+    if ($mf['prices'] !== null) {
+        q('DELETE FROM fill_prices WHERE savegame_id = ?', [$savegameId]);
+        foreach ($mf['prices'] as $type => $p) {
+            q('INSERT INTO fill_prices (savegame_id, fill_type, per_liter, base_per_liter, best_per_liter, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+                [$savegameId, $type, $p['per_liter'], $p['base'], $p['best'], $now]);
+        }
+    }
 }
 
 /** Alles, was im aktuellen Export fehlt, als entfernt markieren (gezielt über die Schlüssel) */

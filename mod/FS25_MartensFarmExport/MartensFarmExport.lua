@@ -12,8 +12,8 @@
 --   * was eine Spielversion nicht liefert, fehlt einfach und landet in <diag missing="...">.
 
 MartensFarmExport = {}
-MartensFarmExport.VERSION = "0.3.2"
-MartensFarmExport.SCHEMA = 3
+MartensFarmExport.VERSION = "0.4.0"
+MartensFarmExport.SCHEMA = 4
 MartensFarmExport.hooked = false
 MartensFarmExport.moneyHooked = false
 -- Finanzen: wie viele Spieltage die Mod im Speicher behält (die App liest bei jedem Save alles neu ein)
@@ -189,6 +189,34 @@ local function avgHealth(p)
     return sum / count
 end
 
+--- Verkaufswert der Tiere eines Stalls: Preis je Tier (nach Alter, Gesundheit) mal Anzahl, über alle Gruppen
+local function animalValue(p)
+    local clusters = call(p, "getClusters")
+    if type(clusters) ~= "table" then return nil end
+    local sys = g_currentMission.animalSystem
+    local sum, found = 0, false
+    for _, c in pairs(clusters) do
+        local n = tonumber(call(c, "getNumAnimals")) or tonumber(c.numAnimals) or 0
+        if n > 0 then
+            local price = tonumber(call(c, "getSellPrice"))
+            if price == nil and sys ~= nil and c.subTypeIndex ~= nil then
+                local subType = call(sys, "getSubTypeByIndex", c.subTypeIndex)
+                if subType ~= nil and subType.sellPrice ~= nil then
+                    price = tonumber(call(subType.sellPrice, "get", tonumber(c.age) or 0))
+                end
+            end
+            if price ~= nil then
+                sum = sum + price * n
+                found = true
+            end
+        else
+            found = true
+        end
+    end
+    if not found then return nil end
+    return sum
+end
+
 local function writeHusbandries(w, base)
     local hs = g_currentMission ~= nil and g_currentMission.husbandrySystem or nil
     if hs == nil or hs.placeables == nil then miss("husbandrySystem") return 0 end
@@ -207,6 +235,9 @@ local function writeHusbandries(w, base)
         if prod ~= nil then w.str(key .. "#productivity", num(prod)) else miss("productivity") end
         local health = avgHealth(p)
         if health ~= nil then w.str(key .. "#health", num(health)) end
+        -- ab 0.4: Verkaufswert aller Tiere im Stall (für die Vermögensliste)
+        local value = animalValue(p)
+        if value ~= nil then w.str(key .. "#animalValue", num(value)) else miss("animalValue") end
 
         -- Futter: eigene Füllstände je Sorte
         local food = p.spec_husbandryFood
@@ -512,6 +543,180 @@ local function writeFinances(w, base)
     return n
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Ab 0.4 (Schema 4): Werte für die Vermögensliste der App
+-- ---------------------------------------------------------------------------------------------
+
+local function vehicleState(v)
+    local st = v.propertyState
+    if st == nil then return "" end
+    if type(VehiclePropertyState) == "table" then
+        for name, val in pairs(VehiclePropertyState) do
+            if val == st and type(name) == "string" then return name end
+        end
+    end
+    return tostring(st)
+end
+
+--- Fahrzeuge der Höfe mit Zeitwert (das, was der Händler beim Verkauf zahlt)
+local function writeVehicles(w, base)
+    local vs = g_currentMission ~= nil and g_currentMission.vehicleSystem or nil
+    local list = vs ~= nil and vs.vehicles or nil
+    if type(list) ~= "table" then miss("vehicleSystem") return 0 end
+    local rows = {}
+    for _, v in pairs(list) do
+        if type(v) == "table" then
+            local farmId = tonumber(call(v, "getOwnerFarmId")) or 0
+            local id = v.uniqueId or call(v, "getUniqueId")
+            if farmId > 0 and id ~= nil then
+                table.insert(rows, { id = tostring(id), farmId = farmId, v = v })
+            end
+        end
+    end
+    table.sort(rows, function(a, b) return a.id < b.id end)
+    local n, noValue = 0, false
+    for _, r in ipairs(rows) do
+        local k = string.format("%s.vehicles.vehicle(%d)", base, n)
+        w.str(k .. "#id", r.id)
+        w.int(k .. "#farmId", r.farmId)
+        w.str(k .. "#state", vehicleState(r.v))
+        local price = tonumber(call(r.v, "getPrice")) or tonumber(r.v.price)
+        if price ~= nil then w.str(k .. "#price", num(price)) end
+        local value = tonumber(call(r.v, "getSellPrice"))
+        if value ~= nil then w.str(k .. "#value", num(value)) else noValue = true end
+        n = n + 1
+    end
+    if noValue then miss("vehicleValue") end
+    return n
+end
+
+--- Eigene Farmlands mit Kaufpreis und Fläche
+local function writeFarmlands(w, base)
+    local fm = g_farmlandManager
+    if fm == nil or type(fm.farmlands) ~= "table" then miss("farmlandManager") return 0 end
+    local ids = {}
+    for id in pairs(fm.farmlands) do
+        if type(id) == "number" then table.insert(ids, id) end
+    end
+    table.sort(ids)
+    local n = 0
+    for _, id in ipairs(ids) do
+        local f = fm.farmlands[id]
+        local owner = tonumber(call(fm, "getFarmlandOwner", id)) or 0
+        if owner > 0 and type(f) == "table" then
+            local k = string.format("%s.farmlands.farmland(%d)", base, n)
+            w.int(k .. "#id", id)
+            w.int(k .. "#farmId", owner)
+            if f.price ~= nil then w.str(k .. "#price", num(f.price)) end
+            if f.areaInHa ~= nil then w.str(k .. "#area", string.format("%.3f", tonumber(f.areaInHa) or 0)) end
+            n = n + 1
+        end
+    end
+    return n
+end
+
+--- Gebäude der Höfe (Ställe, Silos, Produktionen, Hallen …) mit Verkaufswert
+local function writePlaceables(w, base)
+    local ps = g_currentMission ~= nil and g_currentMission.placeableSystem or nil
+    if ps == nil or type(ps.placeables) ~= "table" then miss("placeableSystem") return 0 end
+    local rows = {}
+    for idx, p in pairs(ps.placeables) do
+        if type(p) == "table" then
+            local farmId = tonumber(call(p, "getOwnerFarmId")) or 0
+            if farmId > 0 then
+                local value = tonumber(call(p, "getSellPrice"))
+                local price = tonumber(call(p, "getPrice")) or tonumber(p.price)
+                if (value or 0) > 0 or (price or 0) > 0 then
+                    table.insert(rows, { key = placeableKey(p, "placeable" .. tostring(p.id or idx)), farmId = farmId, p = p, value = value, price = price })
+                end
+            end
+        end
+    end
+    table.sort(rows, function(a, b) return a.key < b.key end)
+    local n = 0
+    for _, r in ipairs(rows) do
+        local k = string.format("%s.placeables.placeable(%d)", base, n)
+        w.str(k .. "#key", r.key)
+        w.int(k .. "#farmId", r.farmId)
+        w.str(k .. "#name", placeableName(r.p))
+        if r.price ~= nil then w.str(k .. "#price", num(r.price)) end
+        if r.value ~= nil then w.str(k .. "#value", num(r.value)) end
+        n = n + 1
+    end
+    return n
+end
+
+--- Bester Preis je Liter über alle Verkaufsstellen (so viel bringt die Ware gerade höchstens)
+local function bestPrices()
+    local best = {}
+    local ps = g_currentMission ~= nil and g_currentMission.placeableSystem or nil
+    if ps == nil or type(ps.placeables) ~= "table" then return best end
+    for _, p in pairs(ps.placeables) do
+        local spec = type(p) == "table" and p.spec_sellingStation or nil
+        local station = spec ~= nil and spec.sellingStation or nil
+        if station ~= nil and type(station.acceptedFillTypes) == "table" then
+            for ftIndex, accepted in pairs(station.acceptedFillTypes) do
+                if accepted then
+                    local price = tonumber(call(station, "getEffectiveFillTypePrice", ftIndex))
+                    if price ~= nil and price > 0 and (best[ftIndex] == nil or price > best[ftIndex]) then
+                        best[ftIndex] = price
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+--- Preise je Liter für alle Waren, die irgendwo auf einem Hof liegen
+local function writePrices(w, base)
+    if g_fillTypeManager == nil then miss("fillTypeManager") return 0 end
+    local wanted = {}
+    local function want(storage)
+        if type(storage) == "table" and type(storage.fillLevels) == "table" then
+            for ftIndex, level in pairs(storage.fillLevels) do
+                if (tonumber(level) or 0) > 0.5 then wanted[ftIndex] = true end
+            end
+        end
+    end
+    local ps = g_currentMission.placeableSystem
+    if ps ~= nil and type(ps.placeables) == "table" then
+        for _, p in pairs(ps.placeables) do
+            if type(p) == "table" and (tonumber(call(p, "getOwnerFarmId")) or 0) > 0 then
+                for k, v in pairs(p) do
+                    if type(k) == "string" and string.sub(k, 1, 5) == "spec_" and type(v) == "table" then
+                        local list = {}
+                        collectStorages(v, list)
+                        for _, st in ipairs(list) do want(st) end
+                        if type(v.storage) == "table" then want(v.storage) end
+                    end
+                end
+            end
+        end
+    end
+    local best = {}
+    local okBest, res = pcall(bestPrices)
+    if okBest then best = res else miss("sellingStations") end
+    local em = g_currentMission.economyManager
+    local ids = {}
+    for ftIndex in pairs(wanted) do
+        if type(ftIndex) == "number" then table.insert(ids, ftIndex) end
+    end
+    table.sort(ids)
+    local n = 0
+    for _, ftIndex in ipairs(ids) do
+        local ft = call(g_fillTypeManager, "getFillTypeByIndex", ftIndex)
+        local k = string.format("%s.prices.price(%d)", base, n)
+        w.str(k .. "#fillType", fillTypeName(ftIndex))
+        local perLiter = em ~= nil and tonumber(call(em, "getPricePerLiter", ftIndex)) or nil
+        if perLiter ~= nil then w.str(k .. "#perLiter", string.format("%.5f", perLiter)) end
+        if ft ~= nil and ft.pricePerLiter ~= nil then w.str(k .. "#basePerLiter", string.format("%.5f", tonumber(ft.pricePerLiter) or 0)) end
+        if best[ftIndex] ~= nil then w.str(k .. "#bestPerLiter", string.format("%.5f", best[ftIndex])) end
+        n = n + 1
+    end
+    return n
+end
+
 function MartensFarmExport.writeBlock(xmlFile, rootKey, missionInfo)
     missing = {}
     local w = writer(xmlFile)
@@ -529,6 +734,10 @@ function MartensFarmExport.writeBlock(xmlFile, rootKey, missionInfo)
         { "husbandries", function() return writeHusbandries(w, base) end },
         { "storages", function() return writeStorages(w, base) end },
         { "finances", function() return writeFinances(w, base) end },
+        { "vehicles", function() return writeVehicles(w, base) end },
+        { "farmlands", function() return writeFarmlands(w, base) end },
+        { "placeables", function() return writePlaceables(w, base) end },
+        { "prices", function() return writePrices(w, base) end },
     }
     for _, part in ipairs(parts) do
         local ok, res = pcall(part[2])
@@ -557,7 +766,9 @@ function MartensFarmExport.onCareerSaved(missionInfo)
     end
     local ok, counts = pcall(MartensFarmExport.writeBlock, xmlFile, missionInfo.xmlKey or "careerSavegame", missionInfo)
     if ok then
-        log("Block <martensFarm> geschrieben: %d Höfe, %d Ställe, %d Lager, %d Finanz-Tage.", counts.farms or 0, counts.husbandries or 0, counts.storages or 0, counts.finances or 0)
+        log("Block <martensFarm> geschrieben: %d Höfe, %d Ställe, %d Lager, %d Finanz-Tage, %d Fahrzeuge, %d Farmlands, %d Gebäude, %d Preise.",
+            counts.farms or 0, counts.husbandries or 0, counts.storages or 0, counts.finances or 0,
+            counts.vehicles or 0, counts.farmlands or 0, counts.placeables or 0, counts.prices or 0)
     else
         log("Fehler beim Schreiben: %s", tostring(counts))
     end
