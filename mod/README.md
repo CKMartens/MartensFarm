@@ -10,7 +10,7 @@ Welche Höfe zählen und wie sie heißen, entscheidet die App (Administration �
 Inhalt des Blocks (Schema 4):
 
 ```xml
-<martensFarm schema="4" modVersion="0.4.0" writtenAt="2026-11-14 12:26:46">
+<martensFarm schema="4" modVersion="0.4.1" writtenAt="2026-11-14 12:26:46">
   <game mapId="..." mapTitle="..." savegameName="..." savegameIndex="2"/>
   <environment day="12" period="8" dayInPeriod="2" daysPerPeriod="3" year="1" dayTime="36000000"/>
   <farms>
@@ -57,6 +57,8 @@ Inhalt des Blocks (Schema 4):
   nach Alter/Gesundheit mal Anzahl), eigene Farmlands mit Kaufpreis und Fläche, Gebäude der Höfe mit Neupreis und Verkaufswert, und für jede
   Ware, die auf einem Hof liegt, der Preis je Liter (Wirtschaft, Grundpreis und bester Preis an einer Verkaufsstelle). Was fehlt, steht in
   `<diag missing>` (`vehicleValue`, `animalValue`, `sellingStations` …).
+  Ab 0.4.1 nur für Höfe, die es im Spiel gibt (`g_farmManager`). Map-/NPC-Besitzer wie Hof 15 fallen raus, sonst kamen im Echttest
+  über 2.300 Map-Gebäude (Zäune, Deko …) mit. Leere Ställe melden `animalValue="0"` statt „fehlt“.
 - Ab 0.3.2 steht je Art zusätzlich `raw` im Block (Rohansicht der Geldart: Lua-Typ und einfache Felder), dasselbe einmal pro Art im Server-Log (`Geldart …`). Nur zur Diagnose.
 - Ab 0.3.1 kommen je Art auch die interne Kennung (`typeId`), der Titel-Schlüssel (`title`) und der übersetzte Name (`text`) mit.
   Echttest 14.11.: Diesel an der Tankstelle kaufen meldet LS25 nur als allgemeines `expenses`, das taucht auch im Spiel unter Finanzen
@@ -78,7 +80,7 @@ zip ../FS25_MartensFarmExport.zip modDesc.xml MartensFarmExport.lua icon_Martens
 1. Vorher im Nitrado-Webinterface ein Backup vom Savegame machen.
 2. Server stoppen, `FS25_MartensFarmExport.zip` per FTP in den Mod-Ordner laden, Server starten.
 3. Im Server-Webinterface die Mod für das Savegame aktivieren (falls nötig) und den Server neu starten.
-4. Im Log nach `[MartensFarmExport] Version 0.4.0 geladen` suchen.
+4. Im Log nach `[MartensFarmExport] Version 0.4.1 geladen` suchen.
 5. Einmal speichern (Spieler im Spiel oder Autosave abwarten). Im Log sollte `Block <martensFarm> geschrieben: N Höfe, M Ställe, K Lager, F Finanz-Tage, … Fahrzeuge, … Farmlands, … Gebäude, … Preise` stehen.
 6. Auf dem Webserver `keyhelp-php85 bin/check-mod-export.php` ausführen (mit `-v` auch leere Ställe und Lager).
 

@@ -12,7 +12,7 @@
 --   * was eine Spielversion nicht liefert, fehlt einfach und landet in <diag missing="...">.
 
 MartensFarmExport = {}
-MartensFarmExport.VERSION = "0.4.0"
+MartensFarmExport.VERSION = "0.4.1"
 MartensFarmExport.SCHEMA = 4
 MartensFarmExport.hooked = false
 MartensFarmExport.moneyHooked = false
@@ -194,9 +194,10 @@ local function animalValue(p)
     local clusters = call(p, "getClusters")
     if type(clusters) ~= "table" then return nil end
     local sys = g_currentMission.animalSystem
-    local sum, found = 0, false
+    local sum, found, total = 0, false, 0
     for _, c in pairs(clusters) do
         local n = tonumber(call(c, "getNumAnimals")) or tonumber(c.numAnimals) or 0
+        total = total + n
         if n > 0 then
             local price = tonumber(call(c, "getSellPrice"))
             if price == nil and sys ~= nil and c.subTypeIndex ~= nil then
@@ -209,10 +210,9 @@ local function animalValue(p)
                 sum = sum + price * n
                 found = true
             end
-        else
-            found = true
         end
     end
+    if total == 0 then return 0 end   -- leerer Stall: Wert 0, kein Fehlen
     if not found then return nil end
     return sum
 end
@@ -547,6 +547,19 @@ end
 -- Ab 0.4 (Schema 4): Werte für die Vermögensliste der App
 -- ---------------------------------------------------------------------------------------------
 
+--- Höfe, die es im Spiel wirklich gibt (g_farmManager). Map-/NPC-Besitzer wie Hof 15 stehen dort nicht drin,
+--- deren Fahrzeuge, Gebäude und Felder lassen wir weg (sonst kommen tausende Zäune, Deko und Map-Gebäude mit).
+local function playerFarms()
+    local set = {}
+    if g_farmManager ~= nil and type(g_farmManager.farms) == "table" then
+        for _, farm in pairs(g_farmManager.farms) do
+            local id = tonumber(farm.farmId) or 0
+            if id > 0 then set[id] = true end
+        end
+    end
+    return set
+end
+
 local function vehicleState(v)
     local st = v.propertyState
     if st == nil then return "" end
@@ -564,11 +577,12 @@ local function writeVehicles(w, base)
     local list = vs ~= nil and vs.vehicles or nil
     if type(list) ~= "table" then miss("vehicleSystem") return 0 end
     local rows = {}
+    local farms = playerFarms()
     for _, v in pairs(list) do
         if type(v) == "table" then
             local farmId = tonumber(call(v, "getOwnerFarmId")) or 0
             local id = v.uniqueId or call(v, "getUniqueId")
-            if farmId > 0 and id ~= nil then
+            if farms[farmId] and id ~= nil then
                 table.insert(rows, { id = tostring(id), farmId = farmId, v = v })
             end
         end
@@ -599,11 +613,12 @@ local function writeFarmlands(w, base)
         if type(id) == "number" then table.insert(ids, id) end
     end
     table.sort(ids)
+    local farms = playerFarms()
     local n = 0
     for _, id in ipairs(ids) do
         local f = fm.farmlands[id]
         local owner = tonumber(call(fm, "getFarmlandOwner", id)) or 0
-        if owner > 0 and type(f) == "table" then
+        if farms[owner] and type(f) == "table" then
             local k = string.format("%s.farmlands.farmland(%d)", base, n)
             w.int(k .. "#id", id)
             w.int(k .. "#farmId", owner)
@@ -620,10 +635,11 @@ local function writePlaceables(w, base)
     local ps = g_currentMission ~= nil and g_currentMission.placeableSystem or nil
     if ps == nil or type(ps.placeables) ~= "table" then miss("placeableSystem") return 0 end
     local rows = {}
+    local farms = playerFarms()
     for idx, p in pairs(ps.placeables) do
         if type(p) == "table" then
             local farmId = tonumber(call(p, "getOwnerFarmId")) or 0
-            if farmId > 0 then
+            if farms[farmId] then
                 local value = tonumber(call(p, "getSellPrice"))
                 local price = tonumber(call(p, "getPrice")) or tonumber(p.price)
                 if (value or 0) > 0 or (price or 0) > 0 then
@@ -680,9 +696,10 @@ local function writePrices(w, base)
         end
     end
     local ps = g_currentMission.placeableSystem
+    local farms = playerFarms()
     if ps ~= nil and type(ps.placeables) == "table" then
         for _, p in pairs(ps.placeables) do
-            if type(p) == "table" and (tonumber(call(p, "getOwnerFarmId")) or 0) > 0 then
+            if type(p) == "table" and farms[tonumber(call(p, "getOwnerFarmId")) or 0] then
                 for k, v in pairs(p) do
                     if type(k) == "string" and string.sub(k, 1, 5) == "spec_" and type(v) == "table" then
                         local list = {}
