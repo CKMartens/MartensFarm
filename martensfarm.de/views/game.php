@@ -1,5 +1,5 @@
 <?php
-/** @var array $user @var ?array $sg @var array $counts @var array $modFiles @var int $modCount @var array $players @var array $backups @var ?array $block */
+/** @var array $user @var ?array $sg @var array $counts @var array $modFiles @var int $modCount @var array $players @var array $backups @var ?array $block @var array $backupInfo @var int $uploadLimit */
 $modBytes = array_sum($modFiles);
 ?>
 <header class="page-head">
@@ -54,7 +54,10 @@ $modBytes = array_sum($modFiles);
                 <tbody>
                 <?php foreach ($backups as $b): ?>
                     <tr>
-                        <td><a href="<?= e(url('admin/spiel/datei?f=' . rawurlencode($b['name']))) ?>"><?= e($b['name']) ?></a><br><span class="small muted"><?= e(date('d.m.Y H:i', $b['time'])) ?></span></td>
+                        <?php $bi = $backupInfo[$b['name']] ?? []; ?>
+                        <td><a href="<?= e(url('admin/spiel/datei?f=' . rawurlencode($b['name']))) ?>"><?= e($b['name']) ?></a><br>
+                            <span class="small muted"><?= e(date('d.m.Y H:i', $b['time'])) ?><?= !empty($bi['game']) ? ' · ' . e($bi['game']) : '' ?><?= !empty($bi['app']) ? ' · App ' . e($bi['app']) : '' ?></span>
+                            <?php if (!empty($bi['error'])): ?><br><span class="small bad"><?= e($bi['error']) ?></span><?php endif; ?></td>
                         <td class="num"><?= e(fmt_bytes($b['size'])) ?></td>
                         <td>
                             <form method="post" action="<?= e(url('admin/spiel')) ?>" class="inline">
@@ -109,4 +112,45 @@ $modBytes = array_sum($modFiles);
         </p>
         <p><button class="btn btn-danger" type="submit" name="do" value="reset">Sichern und neues Spiel einrichten</button></p>
     </form>
+</section>
+
+<section class="card">
+    <h2>3. Sicherung wiederherstellen</h2>
+    <p>Spielt eine Sicherung zurück: <strong>Die komplette Datenbank wird durch die aus der Sicherung ersetzt</strong> (Nutzer, Rollen, Einstellungen, Spieldaten),
+        dazu die Bilder der Bewerbungsseite und auf Wunsch die Mod-ZIPs. Ältere Sicherungen werden danach automatisch auf den aktuellen App-Stand gebracht.
+        <strong>Vorher legt die App automatisch eine Sicherung des jetzigen Stands an</strong>, damit lässt sich das auch wieder rückgängig machen.</p>
+    <p class="small muted">Gibt es dich in der Sicherung nicht als aktiven Nutzer, bist du danach abgemeldet. Läuft auf dem Server inzwischen ein anderes Spiel,
+        legt der Import es beim nächsten Abruf als eigenes Savegame an, das zurückgespielte bleibt daneben erhalten.</p>
+
+    <?php $usable = array_filter($backups, fn($b) => empty($backupInfo[$b['name']]['error'])); ?>
+    <?php if ($usable): ?>
+        <form method="post" action="<?= e(url('admin/spiel')) ?>">
+            <?= csrf_field() ?>
+            <p>
+                <label for="restore-f">Sicherung</label>
+                <select id="restore-f" name="f" required>
+                    <?php foreach ($usable as $b): $bi = $backupInfo[$b['name']]; ?>
+                        <option value="<?= e($b['name']) ?>"><?= e(date('d.m.Y H:i', $b['time'])) ?> · <?= e($bi['game'] ?? '?') ?> · <?= e(fmt_bytes($b['size'])) ?><?= $bi['mods'] ? ' · ' . (int) $bi['mods'] . ' Mods' : '' ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </p>
+            <label class="check-label"><input class="check" type="checkbox" name="with_mods" value="1"> Mod-ZIPs aus der Sicherung übernehmen (falls enthalten; ersetzt gleichnamige Dateien in der Downloadverwaltung)</label>
+            <p>
+                <label for="restore-confirm">Zum Bestätigen <strong>WIEDERHERSTELLEN</strong> eintippen</label>
+                <input id="restore-confirm" name="confirm" type="text" autocomplete="off" required pattern="WIEDERHERSTELLEN">
+            </p>
+            <p><button class="btn btn-danger" type="submit" name="do" value="restore">Sichern und wiederherstellen</button></p>
+        </form>
+    <?php else: ?>
+        <p class="muted">Noch keine Sicherung zum Wiederherstellen da. Lade unten eine hoch oder lege oben eine an.</p>
+    <?php endif; ?>
+
+    <h3>Sicherung hochladen</h3>
+    <form method="post" action="<?= e(url('admin/spiel')) ?>" enctype="multipart/form-data" class="btn-row">
+        <?= csrf_field() ?>
+        <input type="file" name="backup" accept=".zip,application/zip" required>
+        <button class="btn btn-ghost" type="submit" name="do" value="upload">Hochladen</button>
+    </form>
+    <p class="small muted">Nur ZIPs, die diese App gebaut hat (bis <?= e(fmt_bytes($uploadLimit)) ?>). Größere Sicherungen per FTP nach <code>var/backups/</code> legen,
+        Dateiname beginnt mit <code>martensfarm-sicherung-</code>. Notfall ohne Weboberfläche: <code>keyhelp-php85 bin/restore-backup.php DATEI.zip</code>.</p>
 </section>

@@ -24,6 +24,7 @@ Stand: 05.12.2026. Basis ist Carstens Ideenliste, ergänzt um die abgestimmten E
 | 9 | Lohnauftrag an KI-Helfer, **Release-Kandidat 1.0 RC** – ab jetzt Testphase | erledigt (1.0 RC) |
 | 10 | Öffentliche Bewerbungsseite | erledigt (1.1) |
 | 11 | **Map-Wechsel:** Spiel sichern, neues Spiel einrichten, Vermögensliste (siehe unten) | erledigt (1.2) |
+| 12 | Sicherung wiederherstellen (App und Notfall-Skript) | erledigt (1.3) |
 
 ---
 
@@ -150,6 +151,7 @@ Wunsch Carsten 05.12.2026, umgesetzt in 1.2 (Export-Mod 0.4.0).
 - [x] **Vermögensliste** des eigenen Hofs (`/vermoegen`): Gesamtvermögen, Geld, Kredit, Fahrzeuge (Zeitwert), Tiere, Lager, Farmlands, Gebäude. Als CSV und Text
 - [x] Export-Mod 0.4.0 liefert dafür Zeitwert der Fahrzeuge, Wert der Tiere, eigene Farmlands mit Preis, Gebäude mit Verkaufswert und Warenpreise
 - [x] Frage „Werden die Lager bei Map-Wechsel automatisch neu generiert?“: Ja. Lager, Ställe und Fahrzeuge hängen am Savegame, die der neuen Map legt der Import beim ersten Save an (Export-Mod muss im neuen Savegame aktiv sein)
+- [x] **Sicherung wiederherstellen** (1.3): aus der Liste oder per Upload, vorher automatische Sicherung, Bestätigung per Eintippen; Notfall-Skript `bin/restore-backup.php`
 - [ ] Im echten Spiel prüfen: Stimmen Zeitwerte und Tierwerte mit dem Spiel überein (`bin/check-mod-export.php`, Abschnitt Vermögenswerte)?
 - [ ] Später vielleicht: Paletten und Ballen mitzählen, Vermögensverlauf je Spielmonat
 
