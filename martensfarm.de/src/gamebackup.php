@@ -232,7 +232,12 @@ function game_backup_create(array $user, bool $withMods, string $reason = ''): a
     }
     @set_time_limit(0);
     $dir = backups_dir();
-    $name = 'martensfarm-sicherung-' . date('Y-m-d_His') . '-' . game_slug() . '.zip';
+    // Eindeutiger Name, auch wenn zwei Sicherungen in derselben Sekunde entstehen (z. B. automatisch vor dem Wiederherstellen)
+    $base = 'martensfarm-sicherung-' . date('Y-m-d_His') . '-' . game_slug();
+    $name = $base . '.zip';
+    for ($i = 2; is_file($dir . '/' . $name) || is_file($dir . '/' . $name . '.part'); $i++) {
+        $name = $base . '-' . $i . '.zip';
+    }
     $file = $dir . '/' . $name;
     $tmpSql = $dir . '/.dump-' . bin2hex(random_bytes(6)) . '.sql';
 
@@ -297,8 +302,10 @@ function game_backup_create(array $user, bool $withMods, string $reason = ''): a
             . "und den Feed-Code. Nicht weitergeben und nicht ins Repo legen.\n"
             . "\nZurückspielen\n" . str_repeat('-', 70) . "\n"
             . "1. Gleichen App-Stand hochladen (oder neuer, dann danach bin/update-db.php).\n"
-            . "2. mariadb -u BENUTZER -p DATENBANK < datenbank.sql   (ersetzt ALLE Tabellen)\n"
-            . "3. Mod-ZIPs nach var/mods/, Bilder nach var/bewerbung/ kopieren. Das Kartenbild lädt die App selbst neu.\n"
+            . "2. Am einfachsten: Verwaltung → Spiel sichern & neu → „Sicherung wiederherstellen“ (ZIP hochladen oder aus der Liste wählen),\n"
+            . "   im Notfall auf dem Webserver: keyhelp-php85 bin/restore-backup.php DIESE-DATEI.zip [--mods]\n"
+            . "3. Von Hand: mariadb -u BENUTZER -p DATENBANK < datenbank.sql (ersetzt ALLE Tabellen), danach bin/update-db.php,\n"
+            . "   Mod-ZIPs nach var/mods/, Bilder nach var/bewerbung/ kopieren. Das Kartenbild lädt die App selbst neu.\n"
             . "4. config/config.php ist nicht in der Sicherung, die bleibt auf dem Webserver.\n";
         $zip->addFromString('LIESMICH.txt', $info);
         if (!$zip->close()) {
@@ -420,4 +427,209 @@ function game_reset(array $user, array $opts): array
         $log[] = "{$n} Mod-Dateien gelöscht.";
     }
     return $log;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Wiederherstellen (ab 1.3)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Sicherung prüfen, ohne etwas zu ändern. Gibt Infos zurück (App-Stand, Spiel, Inhalt) oder wirft eine Ausnahme.
+ * Erkennt nur ZIPs, die diese App gebaut hat (datenbank.sql mit unserem Kopf).
+ */
+function game_backup_inspect(string $zipPath): array
+{
+    if (!class_exists('ZipArchive')) {
+        throw new RuntimeException('PHP-Erweiterung zip fehlt auf dem Webserver.');
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::RDONLY) !== true) {
+        throw new RuntimeException('Die Datei ist kein lesbares ZIP.');
+    }
+    try {
+        if ($zip->locateName('datenbank.sql') === false) {
+            throw new RuntimeException('Keine MartensFarm-Sicherung: datenbank.sql fehlt.');
+        }
+        $stream = $zip->getStream('datenbank.sql');
+        $head = $stream ? (string) fread($stream, 300) : '';
+        if ($stream) {
+            fclose($stream);
+        }
+        if (!str_starts_with($head, '-- MartensFarm Sicherung')) {
+            throw new RuntimeException('Keine MartensFarm-Sicherung: datenbank.sql hat nicht den erwarteten Kopf.');
+        }
+        $info = ['app' => null, 'game' => null, 'created' => null, 'mods' => 0, 'images' => 0, 'sql_bytes' => 0];
+        if (preg_match('/App ([0-9][^ ]*) \(Build (\d+)\), (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)/', $head, $m)) {
+            $info['app'] = $m[1] . ' (Build ' . $m[2] . ')';
+            $info['created'] = $m[3];
+        }
+        $readme = (string) $zip->getFromName('LIESMICH.txt');
+        if (preg_match('/^Spiel:\s+(.+)$/m', $readme, $m)) {
+            $info['game'] = trim($m[1]);
+        }
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $st = $zip->statIndex($i);
+            $name = (string) $st['name'];
+            if (preg_match('#^dateien/mods/[^/]+\.zip$#', $name)) {
+                $info['mods']++;
+            } elseif (preg_match('#^dateien/bewerbung/[^/]+$#', $name)) {
+                $info['images']++;
+            } elseif ($name === 'datenbank.sql') {
+                $info['sql_bytes'] = (int) $st['size'];
+            }
+        }
+        return $info;
+    } finally {
+        $zip->close();
+    }
+}
+
+/** sql/update-*.sql ausführen (wie bin/update-db.php), damit eine ältere Sicherung zum aktuellen Code passt. Gibt Fehlerzahl zurück. */
+function db_run_updates(): int
+{
+    $files = glob(APP_ROOT . '/sql/update-*.sql') ?: [];
+    natsort($files);
+    $errors = 0;
+    foreach ($files as $file) {
+        $sql = preg_replace('/^\s*--.*$/m', '', (string) file_get_contents($file));
+        foreach (preg_split('/;\s*$/m', $sql) as $stmt) {
+            if (trim($stmt) === '') {
+                continue;
+            }
+            try {
+                db()->exec($stmt);
+            } catch (Throwable $e) {
+                $errors++;
+                error_log('MartensFarm Update ' . basename($file) . ': ' . $e->getMessage());
+            }
+        }
+    }
+    return $errors;
+}
+
+/**
+ * Datenbank-Dump aus der Sicherung einspielen. Liest zeilenweise, eine Anweisung endet mit ";" am Zeilenende
+ * (so schreibt game_db_dump; Zeilenumbrüche in Werten sind dort als \n maskiert).
+ */
+function game_db_import_stream($fh): int
+{
+    $pdo = db();
+    $buf = '';
+    $n = 0;
+    while (($line = fgets($fh)) !== false) {
+        if ($buf === '' && (str_starts_with($line, '--') || trim($line) === '')) {
+            continue;
+        }
+        $buf .= $line;
+        if (str_ends_with(rtrim($line, "\r\n"), ';')) {
+            $pdo->exec($buf);
+            $buf = '';
+            $n++;
+        }
+    }
+    if (trim($buf) !== '') {
+        $pdo->exec($buf);
+        $n++;
+    }
+    return $n;
+}
+
+/**
+ * Sicherung zurückspielen: Datenbank komplett ersetzen, dann Bilder der Bewerbungsseite und auf Wunsch die Mod-ZIPs.
+ * $user = wer es auslöst (für die Sicherung vorher), null im Notfall-Skript ohne Sicherung.
+ * $opts: with_mods (Mod-ZIPs aus der Sicherung übernehmen), backup_before (aktuellen Stand vorher sichern).
+ */
+function game_backup_restore(string $zipPath, ?array $user, array $opts = []): array
+{
+    @set_time_limit(0);
+    $info = game_backup_inspect($zipPath);
+    $log = [];
+    if (!empty($opts['backup_before'])) {
+        [$name, $summary] = game_backup_create($user ?? ['nickname' => 'Wiederherstellung'], false, 'automatisch vor dem Wiederherstellen');
+        $log[] = "Vorher gesichert: {$name} ({$summary}).";
+    }
+
+    $zip = new ZipArchive();
+    if ($zip->open($zipPath, ZipArchive::RDONLY) !== true) {
+        throw new RuntimeException('Die Datei ist kein lesbares ZIP.');
+    }
+    try {
+        $fh = $zip->getStream('datenbank.sql');
+        if (!$fh) {
+            throw new RuntimeException('datenbank.sql lässt sich nicht lesen.');
+        }
+        try {
+            $n = game_db_import_stream($fh);
+        } finally {
+            fclose($fh);
+            db()->exec('SET FOREIGN_KEY_CHECKS = 1');
+        }
+        $log[] = "Datenbank eingespielt ({$n} Anweisungen, Stand " . ($info['app'] ?? '?') . ').';
+
+        $errors = db_run_updates();
+        $log[] = $errors === 0 ? 'Datenbank auf den aktuellen App-Stand gebracht.' : "Update-Skripte: {$errors} Fehler, bitte bin/update-db.php ausführen.";
+
+        // Bilder der Bewerbungsseite: Dateien aus der Sicherung ersetzen die vorhandenen gleichen Namens
+        $img = 0;
+        $modCount = 0;
+        $imgDir = null;
+        $modDir = null;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if (preg_match('#^dateien/bewerbung/([A-Za-z0-9._\-]+)$#', $name, $m) && !str_starts_with($m[1], '.')) {
+                $imgDir ??= apply_image_dir();
+                $img += game_zip_extract($zip, $name, $imgDir . '/' . $m[1]) ? 1 : 0;
+            } elseif (!empty($opts['with_mods']) && preg_match('#^dateien/mods/([A-Za-z0-9][A-Za-z0-9_\-]*\.zip)$#', $name, $m)) {
+                $modDir ??= mods_dir();
+                $modCount += game_zip_extract($zip, $name, $modDir . '/' . $m[1]) ? 1 : 0;
+            }
+        }
+        $log[] = "{$img} Bilder" . (!empty($opts['with_mods']) ? ", {$modCount} Mod-ZIPs" : '') . ' zurückgelegt.';
+    } finally {
+        $zip->close();
+    }
+
+    // Kartenbild lädt die App selbst neu; der Import soll den zurückgespielten Stand nicht blockieren
+    foreach (glob(APP_ROOT . '/var/cache/map-*.jpg') ?: [] as $f) {
+        @unlink($f);
+    }
+    q("DELETE FROM settings WHERE name IN ('game_reset_block', 'last_import_at')");
+    return $log;
+}
+
+/** Eine Datei aus dem ZIP an ihren Platz schreiben (erst .part, dann umbenennen) */
+function game_zip_extract(ZipArchive $zip, string $entry, string $target): bool
+{
+    $in = $zip->getStream($entry);
+    if (!$in) {
+        return false;
+    }
+    $out = @fopen($target . '.part', 'wb');
+    if (!$out) {
+        fclose($in);
+        return false;
+    }
+    stream_copy_to_stream($in, $out);
+    fclose($in);
+    fclose($out);
+    return @rename($target . '.part', $target);
+}
+
+/** Hochgeladene Sicherung nach var/backups/ übernehmen. Gibt den neuen Dateinamen zurück. */
+function game_backup_store_upload(array $upload): string
+{
+    if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $upload['tmp_name'])) {
+        $code = (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE);
+        throw new RuntimeException(match ($code) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Die Datei ist größer als erlaubt (' . fmt_bytes(mods_upload_limit()) . ').',
+            UPLOAD_ERR_NO_FILE => 'Keine Datei ausgewählt.',
+            default => 'Hochladen fehlgeschlagen (Fehler ' . $code . ').',
+        });
+    }
+    game_backup_inspect((string) $upload['tmp_name']);   // wirft, wenn es keine Sicherung von uns ist
+    $name = 'martensfarm-sicherung-' . date('Y-m-d_His') . '-hochgeladen.zip';
+    if (!move_uploaded_file((string) $upload['tmp_name'], backups_dir() . '/' . $name)) {
+        throw new RuntimeException('Die Datei ließ sich nicht in var/backups/ ablegen.');
+    }
+    return $name;
 }

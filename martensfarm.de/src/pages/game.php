@@ -20,6 +20,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 break;
 
+            case 'upload':
+                $name = game_backup_store_upload($_FILES['backup'] ?? []);
+                flash('success', "Sicherung {$name} hochgeladen. Wiederherstellen unten unter „3. Sicherung wiederherstellen“.");
+                break;
+
+            case 'restore':
+                $file = game_backup_path((string) ($_POST['f'] ?? ''));
+                if ($file === null) {
+                    flash('error', 'Bitte eine vorhandene Sicherung auswählen.');
+                    break;
+                }
+                if (trim((string) ($_POST['confirm'] ?? '')) !== 'WIEDERHERSTELLEN') {
+                    flash('error', 'Zum Bestätigen bitte genau WIEDERHERSTELLEN eintippen. Es wurde nichts geändert.');
+                    break;
+                }
+                $log = game_backup_restore($file, $user, ['with_mods' => !empty($_POST['with_mods']), 'backup_before' => true]);
+                // Die Nutzertabelle ist jetzt die aus der Sicherung: gibt es uns dort nicht (mehr), ist die Anmeldung weg
+                flash('success', 'Sicherung ' . basename($file) . ' wiederhergestellt. ' . implode(' ', $log));
+                break;
+
             case 'unblock':
                 setting_set('game_reset_block', null);
                 flash('success', 'Der Import liest ab dem nächsten Abruf wieder alles ein, was der Server liefert.');
@@ -60,7 +80,17 @@ $modFiles = game_mod_files();
 $modCount = (int) q('SELECT COUNT(*) FROM server_mods WHERE on_server = 1')->fetchColumn();
 $players = q('SELECT u.id, u.nickname, u.role, u.is_active, f.name AS farm FROM users u LEFT JOIN farms f ON f.farm_id = u.farm_id ORDER BY u.is_active DESC, u.nickname')->fetchAll();
 
-render('game', compact('user', 'sg', 'counts', 'modFiles', 'modCount', 'players') + [
+$backupInfo = [];
+foreach (game_backups() as $b) {
+    try {
+        $backupInfo[$b['name']] = game_backup_inspect(backups_dir() . '/' . $b['name']);
+    } catch (Throwable $e) {
+        $backupInfo[$b['name']] = ['error' => $e->getMessage()];
+    }
+}
+$uploadLimit = mods_upload_limit();
+
+render('game', compact('user', 'sg', 'counts', 'modFiles', 'modCount', 'players', 'backupInfo', 'uploadLimit') + [
     'backups' => game_backups(),
     'block'   => game_reset_block(),
     'title'   => 'Spiel sichern & neu',

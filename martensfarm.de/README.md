@@ -29,7 +29,7 @@ martensfarm.de/          (= /home/users/cmartens/www/martensfarm.de)
 ├── src/             ← Programmlogik
 ├── views/           ← HTML-Vorlagen
 ├── cron/import.php  ← Abruf vom Gameserver (Cronjob)
-├── bin/             ← Werkzeuge: check.php, create-admin.php
+├── bin/             ← Werkzeuge: check.php, create-admin.php, update-db.php, restore-backup.php
 ├── var/cache/       ← Zwischenspeicher (Kartenbild), legt die App selbst an
 ├── var/backups/     ← Sicherungen aus „Spiel sichern & neu“ (ab 1.2), legt die App selbst an
 └── sql/schema.sql   ← Datenbank-Tabellen
@@ -454,6 +454,20 @@ Nur Dateien hochladen, keine Datenbankänderung. Export-Mod **0.4.1** auf den Ga
 - Mod exportiert Fahrzeuge, Gebäude und Farmlands nur noch für echte Höfe (nicht Hof 15 = Map). Leere Ställe gelten nicht mehr als „animalValue fehlt“.
 - Wasser zählt nicht mehr zum Lagerbestand (hat nur einen Einkaufspreis).
 - `bin/check-mod-export.php` zeigt Fahrzeuge, Farmlands und Gebäude je Hof.
+
+### Update auf 1.3 (Sicherung wiederherstellen)
+
+Nur Dateien hochladen, keine Datenbankänderung.
+
+Neu unter **Verwaltung → Spiel sichern & neu → 3. Sicherung wiederherstellen**:
+- Sicherung aus der Liste wählen oder eine heruntergeladene ZIP **hochladen** (nur ZIPs dieser App; größere per FTP nach `var/backups/`,
+  Name beginnt mit `martensfarm-sicherung-`).
+- Vorher legt die App **automatisch eine Sicherung des jetzigen Stands** an. Dann wird die komplette Datenbank ersetzt, ältere Sicherungen
+  werden per `sql/update-*.sql` auf den aktuellen Stand gebracht, die Bilder der Bewerbungsseite und auf Wunsch die Mod-ZIPs zurückgelegt.
+  Bestätigung durch Eintippen von `WIEDERHERSTELLEN`. Eine Sperre „altes Spiel nicht einlesen“ wird dabei aufgehoben.
+- Wer in der Sicherung nicht als aktiver Nutzer steht, ist danach abgemeldet.
+- **Notfall ohne Weboberfläche:** `keyhelp-php85 bin/restore-backup.php var/backups/DATEI.zip [--mods] [--ohne-sicherung] [--ja]`.
+  Ohne Dateiname listet das Skript die vorhandenen Sicherungen.
 
 ---
 
