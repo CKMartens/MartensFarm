@@ -7,10 +7,10 @@ Block `<martensFarm>` in `careerSavegame.xml`. Den liest der Cron über den vorh
 Die Mod ist **map-unabhängig und exportiert roh**: alles, was das Spiel gerade hat, jeweils mit Besitzer-ID.
 Welche Höfe zählen und wie sie heißen, entscheidet die App (Administration → Einstellungen).
 
-Inhalt des Blocks (Schema 3):
+Inhalt des Blocks (Schema 4):
 
 ```xml
-<martensFarm schema="3" modVersion="0.3.2" writtenAt="2026-11-14 12:26:46">
+<martensFarm schema="4" modVersion="0.4.0" writtenAt="2026-11-14 12:26:46">
   <game mapId="..." mapTitle="..." savegameName="..." savegameIndex="2"/>
   <environment day="12" period="8" dayInPeriod="2" daysPerPeriod="3" year="1" dayTime="36000000"/>
   <farms>
@@ -18,7 +18,7 @@ Inhalt des Blocks (Schema 3):
   </farms>
   <husbandries>
     <husbandry key="<uniqueId>" farmId="1" name="..." animalType="COW" animals="44" maxAnimals="200"
-               productivity="0.85" health="97.50" foodCapacity="..." foodPerDay="..." waterAuto="true" waterPerDay="..." strawPerDay="...">
+               productivity="0.85" health="97.50" animalValue="66000.00" foodCapacity="..." foodPerDay="..." waterAuto="true" waterPerDay="..." strawPerDay="...">
       <food><fill fillType="SILAGE" level="70000.00"/></food>
       <storage><fill fillType="MILK" level="12000.00" capacity="60000.00"/> <!-- auch WATER, STRAW, LIQUIDMANURE, MANURE … --></storage>
     </husbandry>
@@ -34,6 +34,11 @@ Inhalt des Blocks (Schema 3):
       <stat name="harvestIncome" amount="45000.00" count="2"/>
     </day>
   </finances>
+  <!-- ab 0.4: Werte für die Vermögensliste der App -->
+  <vehicles><vehicle id="<uniqueId>" farmId="1" state="OWNED|LEASED|MISSION" price="250000.00" value="180000.00"/></vehicles>
+  <farmlands><farmland id="12" farmId="1" price="120000.00" area="2.500"/></farmlands>
+  <placeables><placeable key="<uniqueId>" farmId="1" name="..." price="300000.00" value="210000.00"/></placeables>
+  <prices><price fillType="WHEAT" perLiter="0.42000" basePerLiter="0.40000" bestPerLiter="0.55000"/></prices>
   <diag missing="productivity"/>  <!-- nur wenn das Spiel etwas nicht liefert -->
 </martensFarm>
 ```
@@ -48,6 +53,10 @@ Inhalt des Blocks (Schema 3):
   `newVehiclesCost`, `purchaseFuel`, `harvestIncome`, `wagePayment`). Sie behält die letzten 14 Spieltage im Speicher. Nach einem Serverstart
   beginnt eine neue `session`, die App addiert die Sitzungen. Was nach dem letzten Save passiert, geht bei einem Absturz im Spiel und in der App
   gleichermaßen verloren. Fehlt der Hook, steht `moneyHook` in `<diag missing>`.
+- **Vermögenswerte (ab 0.4):** Zeitwert je Fahrzeug (`getSellPrice`, das zahlt der Händler), Wert der Tiere je Stall (Verkaufspreis je Tier
+  nach Alter/Gesundheit mal Anzahl), eigene Farmlands mit Kaufpreis und Fläche, Gebäude der Höfe mit Neupreis und Verkaufswert, und für jede
+  Ware, die auf einem Hof liegt, der Preis je Liter (Wirtschaft, Grundpreis und bester Preis an einer Verkaufsstelle). Was fehlt, steht in
+  `<diag missing>` (`vehicleValue`, `animalValue`, `sellingStations` …).
 - Ab 0.3.2 steht je Art zusätzlich `raw` im Block (Rohansicht der Geldart: Lua-Typ und einfache Felder), dasselbe einmal pro Art im Server-Log (`Geldart …`). Nur zur Diagnose.
 - Ab 0.3.1 kommen je Art auch die interne Kennung (`typeId`), der Titel-Schlüssel (`title`) und der übersetzte Name (`text`) mit.
   Echttest 14.11.: Diesel an der Tankstelle kaufen meldet LS25 nur als allgemeines `expenses`, das taucht auch im Spiel unter Finanzen
@@ -69,8 +78,8 @@ zip ../FS25_MartensFarmExport.zip modDesc.xml MartensFarmExport.lua icon_Martens
 1. Vorher im Nitrado-Webinterface ein Backup vom Savegame machen.
 2. Server stoppen, `FS25_MartensFarmExport.zip` per FTP in den Mod-Ordner laden, Server starten.
 3. Im Server-Webinterface die Mod für das Savegame aktivieren (falls nötig) und den Server neu starten.
-4. Im Log nach `[MartensFarmExport] Version 0.3.2 geladen` suchen.
-5. Einmal speichern (Spieler im Spiel oder Autosave abwarten). Im Log sollte `Block <martensFarm> geschrieben: N Höfe, M Ställe, K Lager, F Finanz-Tage` stehen.
+4. Im Log nach `[MartensFarmExport] Version 0.4.0 geladen` suchen.
+5. Einmal speichern (Spieler im Spiel oder Autosave abwarten). Im Log sollte `Block <martensFarm> geschrieben: N Höfe, M Ställe, K Lager, F Finanz-Tage, … Fahrzeuge, … Farmlands, … Gebäude, … Preise` stehen.
 6. Auf dem Webserver `keyhelp-php85 bin/check-mod-export.php` ausführen (mit `-v` auch leere Ställe und Lager).
 
 Mitspieler brauchen die Mod ebenfalls. Normalerweise bietet der Dedicated Server sie beim Beitreten zum Download an.

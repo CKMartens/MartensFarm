@@ -143,6 +143,40 @@ try {
             require APP_ROOT . '/src/pages/finance_book.php';
             break;
 
+        case 'GET vermoegen':
+            $user = require_permission('finance.view');
+            require APP_ROOT . '/src/pages/assets.php';
+            break;
+
+        case 'GET admin/spiel':
+        case 'POST admin/spiel':
+            $user = require_permission('admin.game');
+            require APP_ROOT . '/src/pages/game.php';
+            break;
+
+        case 'GET admin/spiel/datei':
+            // Sicherung herunterladen (liegt in var/backups/, außerhalb von public/)
+            $user = require_permission('admin.game');
+            $file = game_backup_path((string) ($_GET['f'] ?? ''));
+            if ($file === null) {
+                http_response_code(404);
+                render('error', ['title' => 'Nicht gefunden', 'message' => 'Diese Sicherung gibt es nicht (mehr).']);
+                break;
+            }
+            session_write_close();
+            game_send_file($file, 'application/zip');
+
+        case 'GET admin/spiel/modliste':
+            $user = require_permission('admin.game');
+            session_write_close();
+            $fmt = ($_GET['format'] ?? '') === 'txt' ? 'txt' : 'csv';
+            $body = $fmt === 'csv' ? modlist_csv() : modlist_txt();
+            header('Content-Type: ' . ($fmt === 'csv' ? 'text/csv' : 'text/plain') . '; charset=utf-8');
+            header('Content-Disposition: attachment; filename="modliste-' . date('Y-m-d') . '.' . $fmt . '"');
+            header('Cache-Control: private, no-store');
+            echo $body;
+            exit;
+
         case 'GET karte.jpg':
             // Kartenbild vom Gameserver, über die App ausgeliefert: Adresse und Code bleiben auf dem Server
             require_login();

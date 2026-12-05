@@ -341,6 +341,27 @@ function run_import(bool $force = false): array
 
     $files = (array) config('gameserver.files', []);
 
+    // Nach „Neues Spiel einrichten“: Solange der Server noch das alte Spiel hat, nichts davon wieder einlesen
+    if (game_reset_block() !== null && in_array('careerSavegame', $files, true)) {
+        try {
+            $career = gs_savegame('careerSavegame');
+            $mf = isset($career->martensFarm) ? parse_mf_export($career->martensFarm) : null;
+            $mapId = (string) ($mf['game']['map_id'] ?? '') ?: (string) $career->settings->mapId ?: (string) $stats['map_name'];
+            $sgName = (string) $career->settings->savegameName;
+            if (game_reset_block_matches(mb_substr($mapId !== '' ? $mapId : 'unbekannt', 0, 150), mb_substr($sgName !== '' ? $sgName : 'unbekannt', 0, 150))) {
+                setting_set('last_import_ok', '1');
+                $log[] = 'Auf dem Server läuft noch das alte Spiel (' . $mapId . ' / ' . $sgName . '). Spieldaten werden erst mit dem neuen Spiel eingelesen.';
+                return $log;
+            }
+            setting_set('game_reset_block', null);
+            $log[] = 'Neues Spiel auf dem Server erkannt.';
+        } catch (Throwable $e) {
+            setting_set('last_import_ok', '0');
+            $log[] = 'careerSavegame: ' . $e->getMessage() . ' (warte auf das neue Spiel)';
+            return $log;
+        }
+    }
+
     // 2) Höfe
     $farmsSeen = false;
     if (in_array('farms', $files, true)) {

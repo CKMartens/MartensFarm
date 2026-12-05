@@ -96,6 +96,26 @@ try {
                 }
             }
         }
+        // Ab Schema 4: Werte für die Vermögensliste
+        if ($mf['vehicles'] === null) {
+            echo "[INFO] Keine Vermögenswerte im Block (erst ab Mod 0.4).\n";
+        } else {
+            $sum = fn(array $rows, string $k): string => fmt_num(array_sum(array_map(fn($r) => (float) ($r[$k] ?? 0), $rows)));
+            $noValue = count(array_filter($mf['vehicles'], fn($v) => $v['value'] === null));
+            echo '       Fahrzeuge: ' . count($mf['vehicles']) . ', Zeitwert gesamt ' . $sum($mf['vehicles'], 'value') . ' €' . ($noValue ? ", {$noValue} ohne Wert" : '') . "\n";
+            foreach ($mf['husbandries'] as $h) {
+                if ($h['animals'] > 0) {
+                    printf("       Hof %-3d %-30s %4d Tiere  Wert %s €\n", $h['farm_id'], mb_substr($h['name'], 0, 30), $h['animals'], $h['animal_value'] !== null ? fmt_num($h['animal_value']) : '?');
+                }
+            }
+            echo '       Farmlands: ' . count($mf['farmlands'] ?? []) . ', Preis gesamt ' . $sum($mf['farmlands'] ?? [], 'price') . " €\n";
+            echo '       Gebäude: ' . count($mf['placeables'] ?? []) . ', Verkaufswert gesamt ' . $sum($mf['placeables'] ?? [], 'value') . " €\n";
+            $prices = [];
+            foreach ($mf['prices'] ?? [] as $t => $p) {
+                $prices[] = $t . ' ' . ($p['best'] !== null ? fmt_num($p['best'] * 1000) : ($p['per_liter'] !== null ? fmt_num($p['per_liter'] * 1000) : '?'));
+            }
+            echo '       Preise je 1.000 l: ' . ($prices ? implode(', ', $prices) : '-') . "\n";
+        }
         echo $verbose ? '' : "       (mit -v auch leere Ställe und Lager)\n";
     }
 } catch (Throwable $e) {
