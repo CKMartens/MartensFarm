@@ -469,6 +469,13 @@ Neu unter **Verwaltung → Spiel sichern & neu → 3. Sicherung wiederherstellen
 - **Notfall ohne Weboberfläche:** `keyhelp-php85 bin/restore-backup.php var/backups/DATEI.zip [--mods] [--ohne-sicherung] [--ja]`.
   Ohne Dateiname listet das Skript die vorhandenen Sicherungen.
 
+### Update auf 1.3.1 (Fix: Vermögenswerte auf neuer Map)
+
+Nur Dateien hochladen. Export-Mod **0.4.2** auf den Gameserver (optional, die App kommt auch mit 0.4.1 klar).
+- Ohne Fahrzeuge (frisch gestartete Map) fehlte bis Mod 0.4.1 der Abschnitt `<vehicles>` ganz. App und Check haben das als „keine Vermögenswerte“
+  gelesen, obwohl Farmlands, Gebäude und Preise da waren. Die App wertet ab Schema 4 fehlende Abschnitte jetzt als leer, die Mod 0.4.2 schreibt
+  jeden Abschnitt immer (mit `count`).
+
 ---
 
 ## Nächste Phasen
