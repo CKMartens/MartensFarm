@@ -476,6 +476,14 @@ Nur Dateien hochladen. Export-Mod **0.4.2** auf den Gameserver (optional, die Ap
   gelesen, obwohl Farmlands, Gebäude und Preise da waren. Die App wertet ab Schema 4 fehlende Abschnitte jetzt als leer, die Mod 0.4.2 schreibt
   jeden Abschnitt immer (mit `count`).
 
+### Update auf 1.3.2 (Fix: große Mods/Maps aus dem FTP-Eingang)
+
+Nur Dateien hochladen, kein Datenbank-Update.
+- Der FTP-Eingang hat ZIPs über `downloads.max_mb` (Standard 1024 MB) abgelehnt, Meldung „… ist leer oder größer als downloads.max_mb“.
+  Große Maps sind aber oft größer als 1 GB, und genau dafür ist der Eingang da. Jetzt gilt dort eine eigene Grenze
+  `downloads.inbox_max_mb` (Standard 0 = keine Grenze). `downloads.max_mb` bleibt für den Browser-Upload.
+- Die Meldung unterscheidet jetzt „leer“ und „zu groß“ und nennt die Größe.
+
 ---
 
 ## Nächste Phasen
