@@ -59,5 +59,7 @@ return [
         // 'inbox_dir' => '/home/users/BENUTZER/martensfarm-mods-inbox',
         // ZIPs mit passendem Namen übernimmt cron/import.php automatisch; false = nur von Hand unter /downloads
         'inbox_auto' => true,
+        // Größte ZIP aus dem FTP-Eingang (MB). 0 = keine Grenze (Standard), downloads.max_mb gilt hier nicht
+        'inbox_max_mb' => 0,
     ],
 ];

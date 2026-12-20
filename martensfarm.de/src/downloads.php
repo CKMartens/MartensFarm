@@ -248,8 +248,15 @@ function mod_take_from_inbox(array $mod, string $path, ?int $userId, bool $appro
         throw new RuntimeException(basename($path) . ' wird gerade noch geändert (läuft der FTP-Upload noch?). In zwei Minuten nochmal.');
     }
     $size = (int) filesize($path);
-    if ($size <= 0 || $size > (int) config('downloads.max_mb', 1024) * 1048576) {
-        throw new RuntimeException(basename($path) . ' ist leer oder größer als downloads.max_mb.');
+    if ($size <= 0) {
+        throw new RuntimeException(basename($path) . ' ist leer (0 Byte). FTP-Upload abgebrochen?');
+    }
+    // Der FTP-Eingang umgeht die PHP-Upload-Grenze, deshalb gilt hier nicht downloads.max_mb, sondern
+    // downloads.inbox_max_mb (Standard 0 = keine Grenze; große Maps haben schnell mehrere GB).
+    $maxMb = (int) config('downloads.inbox_max_mb', 0);
+    if ($maxMb > 0 && $size > $maxMb * 1048576) {
+        throw new RuntimeException(basename($path) . ' ist ' . fmt_num($size / 1048576) . ' MB groß, erlaubt sind '
+            . fmt_num($maxMb) . ' MB (downloads.inbox_max_mb in config.php).');
     }
     $move = function (string $from, string $to): bool {
         if (@rename($from, $to)) {
