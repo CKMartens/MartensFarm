@@ -23,7 +23,8 @@ if ($filter['besitz'] !== '' && !isset(PROPERTY_STATES[$filter['besitz']])) {
 
 $all = q('SELECT * FROM vehicles WHERE removed_at IS NULL AND farm_id = ? AND savegame_id <=> ? ORDER BY category, name', [$farmId, $sgId])->fetchAll();
 $vehicles = array_values(array_filter($all, function (array $v) use ($filter, $threshold): bool {
-    if ($filter['q'] !== '' && mb_stripos($v['name'], $filter['q']) === false) {
+    if ($filter['q'] !== '' && mb_stripos($v['name'], $filter['q']) === false
+        && mb_stripos(str_replace(' ', '', (string) ($v['license_plate'] ?? '')), str_replace(' ', '', $filter['q'])) === false) {
         return false;
     }
     if ($filter['gruppe'] !== '' && fleet_group($v['category']) !== $filter['gruppe']) {
@@ -46,7 +47,7 @@ foreach ($vehicles as $v) {
 $order = array_merge(array_keys(FLEET_GROUPS), [FLEET_OTHER]);
 uksort($grouped, fn($a, $b) => array_search($a, $order, true) <=> array_search($b, $order, true));
 
-$removed = q('SELECT unique_id, name, price, removed_at FROM vehicles WHERE removed_at IS NOT NULL AND farm_id = ? AND savegame_id <=> ? ORDER BY removed_at DESC LIMIT 10', [$farmId, $sgId])->fetchAll();
+$removed = q('SELECT unique_id, name, license_plate, price, removed_at FROM vehicles WHERE removed_at IS NOT NULL AND farm_id = ? AND savegame_id <=> ? ORDER BY removed_at DESC LIMIT 10', [$farmId, $sgId])->fetchAll();
 $total = array_sum(array_column($vehicles, 'price'));
 $costs = $sgId !== null && finance_can_view($user, $farmId) ? vehicle_costs($user, $sgId, array_column($all, 'unique_id')) : null;
 $openTasks = q('SELECT ref_id, COUNT(*) FROM tasks WHERE savegame_id <=> ? AND ref_type = \'vehicle\' AND status NOT IN (\'done\', \'dropped\') GROUP BY ref_id', [$sgId])->fetchAll(PDO::FETCH_KEY_PAIR);

@@ -13,7 +13,7 @@ $canBook = $canFinance && $v['removed_at'] === null && finance_can_book($user, $
 <header class="page-head">
     <div>
         <p class="muted small"><a href="<?= e(url('fuhrpark?hof=' . $farmId)) ?>">← Fuhrpark</a></p>
-        <h1><?= e($v['name']) ?></h1>
+        <h1><?= e($v['name']) ?><?= ($v['license_plate'] ?? null) !== null ? ' <span class="plate plate-lg">' . e($v['license_plate']) . '</span>' : '' ?></h1>
         <p class="muted">
             <?= e(farm_name($farmId)) ?> · <?= e(fleet_group($v['category'])) ?>
             <?= $v['property_state'] !== 'OWNED' ? ' <span class="badge">' . e(property_label($v['property_state'])) . '</span>' : '' ?>

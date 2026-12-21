@@ -352,3 +352,9 @@ input.color-code { width: 8rem; margin-top: 0; font-family: ui-monospace, monosp
 fieldset.game-reset { border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 1rem; display: grid; gap: .5rem; }
 fieldset.game-reset legend { padding: 0 .4rem; color: var(--muted); font-size: .9rem; }
 table.table tfoot th { border-top: 1px solid var(--line); }
+
+/* Kennzeichen im Fuhrpark (1.4) – angelehnt an ein deutsches Nummernschild */
+.plate { display: inline-block; padding: .05rem .45rem .05rem .55rem; border: 1.5px solid #222; border-left: .35rem solid #1f4fa8; border-radius: 4px;
+         background: #fdfdfd; color: #111; font-family: "DIN Alternate", "Arial Narrow", Arial, sans-serif; font-size: .78rem; font-weight: 700;
+         letter-spacing: .06em; line-height: 1.35; white-space: nowrap; vertical-align: middle; }
+.plate-lg { font-size: 1rem; margin-left: .4rem; }

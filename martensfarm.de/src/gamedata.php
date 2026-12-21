@@ -230,6 +230,7 @@ function parse_vehicles(SimpleXMLElement $x): array
             }
         }
         $wearNode = $v->wearable->wearNode[0] ?? null;
+        $plate = isset($v->licensePlates) ? license_plate_text((string) $v->licensePlates['characters']) : null;
         $out[] = [
             'unique_id'      => (string) $v['uniqueId'],
             'filename'       => (string) $v['filename'],
@@ -241,11 +242,22 @@ function parse_vehicles(SimpleXMLElement $x): array
             'damage'         => isset($v->wearable['damage']) ? (float) $v->wearable['damage'] : null,
             'wear'           => $wearNode ? (float) $wearNode['amount'] : null,
             'fills'          => $fills,
+            'plate'          => $plate,
             'x'              => $pos[0] ?? null,
             'z'              => $pos[2] ?? null,
         ];
     }
     return $out;
+}
+
+/**
+ * Kennzeichen aus <licensePlates characters="MRMF101__"/>: „_“ steht für eine leere Stelle.
+ * Leere Stellen am Ende fallen weg, leere Stellen mittendrin werden zum Leerzeichen. null, wenn nichts übrig bleibt.
+ */
+function license_plate_text(string $characters): ?string
+{
+    $t = trim(preg_replace('/\s+/', ' ', str_replace('_', ' ', $characters)));
+    return $t === '' ? null : mb_substr($t, 0, 20);
 }
 
 /** Fahrzeugname aus dem Dateinamen raten, falls der Stats-Feed keinen liefert */
@@ -435,13 +447,13 @@ function run_import(bool $force = false): array
                 }
                 $key = sprintf('%.1f|%.1f', $v['x'], $v['z']);
                 $sv = $names[$key] ?? null;
-                q('INSERT INTO vehicles (unique_id, savegame_id, farm_id, name, category, filename, property_state, age_months, operating_hours, price, damage, wear, fills, pos_x, pos_z, is_ai_active, first_seen_at, last_seen_at, removed_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-                   ON DUPLICATE KEY UPDATE savegame_id = VALUES(savegame_id), farm_id = VALUES(farm_id), name = VALUES(name), category = COALESCE(VALUES(category), category),
+                q('INSERT INTO vehicles (unique_id, savegame_id, farm_id, name, license_plate, category, filename, property_state, age_months, operating_hours, price, damage, wear, fills, pos_x, pos_z, is_ai_active, first_seen_at, last_seen_at, removed_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                   ON DUPLICATE KEY UPDATE savegame_id = VALUES(savegame_id), farm_id = VALUES(farm_id), name = VALUES(name), license_plate = VALUES(license_plate), category = COALESCE(VALUES(category), category),
                      property_state = VALUES(property_state), age_months = VALUES(age_months), operating_hours = VALUES(operating_hours),
                      price = VALUES(price), damage = VALUES(damage), wear = VALUES(wear), fills = VALUES(fills), pos_x = VALUES(pos_x),
                      pos_z = VALUES(pos_z), is_ai_active = VALUES(is_ai_active), last_seen_at = VALUES(last_seen_at), removed_at = NULL', [
-                    $v['unique_id'], $sgId, $v['farm_id'], $sv['name'] ?? vehicle_name_from_file($v['filename']), $sv['category'] ?? null,
+                    $v['unique_id'], $sgId, $v['farm_id'], $sv['name'] ?? vehicle_name_from_file($v['filename']), $v['plate'], $sv['category'] ?? null,
                     mb_substr($v['filename'], 0, 255), $v['property_state'], $v['age'], $v['hours'], $v['price'],
                     $v['damage'], $v['wear'], json_encode($v['fills']), $v['x'], $v['z'], (int) ($sv['ai'] ?? false), $now, $now,
                 ]);

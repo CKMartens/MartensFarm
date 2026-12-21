@@ -130,6 +130,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
     savegame_id     INT UNSIGNED NULL,
     farm_id         TINYINT UNSIGNED NOT NULL,
     name            VARCHAR(150) NOT NULL,
+    license_plate   VARCHAR(20) NULL,
     category        VARCHAR(50) NULL,
     filename        VARCHAR(255) NOT NULL,
     property_state  VARCHAR(20) NULL,
