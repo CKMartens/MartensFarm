@@ -484,6 +484,16 @@ Nur Dateien hochladen, kein Datenbank-Update.
   `downloads.inbox_max_mb` (Standard 0 = keine Grenze). `downloads.max_mb` bleibt für den Browser-Upload.
 - Die Meldung unterscheidet jetzt „leer“ und „zu groß“ und nennt die Größe.
 
+### Update auf 1.4 (Kennzeichen im Fuhrpark)
+
+Dateien hochladen, dann **Datenbank-Update**: `keyhelp-php85 bin/update-db.php` (neue Spalte `vehicles.license_plate`).
+- Beim Import von `vehicles.xml` liest die App jetzt `<licensePlates characters="…"/>` mit. „_“ ist im Spiel eine leere Stelle:
+  am Ende fällt sie weg, mittendrin wird sie zum Leerzeichen (`MRMF101__` → `MRMF101`).
+- Das Kennzeichen steht im Fuhrpark hinter dem Fahrzeugnamen, auf der Fahrzeugseite in der Überschrift, im Tooltip auf der Karte,
+  bei „Zuletzt verkauft“ und in der Fahrzeugauswahl beim Buchen/bei Aufgaben. Die Suche im Fuhrpark findet auch Kennzeichen
+  (Leerzeichen egal).
+- Fahrzeuge ohne Kennzeichen (Anbaugeräte, Kennzeichen im Shop abgewählt) zeigen einfach keins. Gefüllt wird die Spalte beim nächsten Import (Cron, max. 5 Min.).
+
 ---
 
 ## Nächste Phasen

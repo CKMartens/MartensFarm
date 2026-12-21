@@ -27,7 +27,7 @@ foreach ($vehicles as $v) {
     <?php else: ?>
         <input type="hidden" name="hof" value="<?= (int) $farmId ?>">
     <?php endif; ?>
-    <input type="search" name="q" value="<?= e($filter['q']) ?>" placeholder="Name suchen" aria-label="Name suchen">
+    <input type="search" name="q" value="<?= e($filter['q']) ?>" placeholder="Name oder Kennzeichen" aria-label="Name oder Kennzeichen suchen">
     <select name="gruppe" aria-label="Gruppe">
         <option value="">Alle Gruppen</option>
         <?php foreach (array_merge(array_keys(FLEET_GROUPS), [FLEET_OTHER]) as $g): ?>
@@ -59,7 +59,7 @@ foreach ($vehicles as $v) {
                 <image href="<?= e(url('karte.jpg')) ?>" x="0" y="0" width="1000" height="1000"/>
                 <?php foreach ($points as [$v, [$px, $py]]): $d = $v['damage'] !== null ? (float) $v['damage'] : null; ?>
                     <a href="<?= e($vurl($v)) ?>">
-                        <circle class="map-dot <?= $damageClass($d) ?>" cx="<?= $px ?>" cy="<?= $py ?>" r="9"><title><?= e($v['name']) ?></title></circle>
+                        <circle class="map-dot <?= $damageClass($d) ?>" cx="<?= $px ?>" cy="<?= $py ?>" r="9"><title><?= e($v['name'] . (($v['license_plate'] ?? null) !== null ? ' · ' . $v['license_plate'] : '')) ?></title></circle>
                     </a>
                 <?php endforeach; ?>
             </svg>
@@ -85,7 +85,7 @@ foreach ($vehicles as $v) {
             ?>
                 <tr>
                     <td>
-                        <a href="<?= e($vurl($v)) ?>"><strong><?= e($v['name']) ?></strong></a><?= $v['is_ai_active'] ? ' <span class="badge ok">Helfer aktiv</span>' : '' ?>
+                        <a href="<?= e($vurl($v)) ?>"><strong><?= e($v['name']) ?></strong></a><?= ($v['license_plate'] ?? null) !== null ? ' <span class="plate">' . e($v['license_plate']) . '</span>' : '' ?><?= $v['is_ai_active'] ? ' <span class="badge ok">Helfer aktiv</span>' : '' ?>
                         <?= $v['property_state'] !== 'OWNED' ? ' <span class="badge">' . e(property_label($v['property_state'])) . '</span>' : '' ?>
                         <?= $nt ? ' <span class="badge warn" title="Offene Aufgaben">☑ ' . $nt . '</span>' : '' ?>
                     </td>
@@ -123,7 +123,7 @@ foreach ($vehicles as $v) {
         <h2>Zuletzt verkauft oder entfernt</h2>
         <ul class="plain">
             <?php foreach ($removed as $r): ?>
-                <li><?= e($r['name']) ?> <span class="muted small">· <?= e(fmt_money((int) $r['price'])) ?> · <?= e(fmt_datetime($r['removed_at'])) ?></span></li>
+                <li><?= e($r['name']) ?><?= ($r['license_plate'] ?? null) !== null ? ' <span class="plate">' . e($r['license_plate']) . '</span>' : '' ?> <span class="muted small">· <?= e(fmt_money((int) $r['price'])) ?> · <?= e(fmt_datetime($r['removed_at'])) ?></span></li>
             <?php endforeach; ?>
         </ul>
     </section>

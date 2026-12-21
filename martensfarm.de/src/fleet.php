@@ -66,9 +66,9 @@ function vehicle_options(array $farmIds): array
     }
     $out = [];
     $in = implode(',', array_map('intval', $farmIds));
-    foreach (q("SELECT unique_id, name, farm_id FROM vehicles WHERE savegame_id <=> ? AND removed_at IS NULL AND farm_id IN ({$in}) ORDER BY farm_id, name",
+    foreach (q("SELECT unique_id, name, license_plate, farm_id FROM vehicles WHERE savegame_id <=> ? AND removed_at IS NULL AND farm_id IN ({$in}) ORDER BY farm_id, name",
         [current_savegame_id()])->fetchAll() as $v) {
-        $out[$v['unique_id']] = $v['name'] . (count($farmIds) > 1 ? ' (' . farm_name((int) $v['farm_id']) . ')' : '');
+        $out[$v['unique_id']] = $v['name'] . (($v['license_plate'] ?? null) !== null ? ' [' . $v['license_plate'] . ']' : '') . (count($farmIds) > 1 ? ' (' . farm_name((int) $v['farm_id']) . ')' : '');
     }
     return $out;
 }
